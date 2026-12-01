@@ -254,3 +254,13 @@ label.check { display: flex; align-items: center; gap: 10px; }
 .src .row { gap: 8px; }
 .tag { white-space: nowrap; }
 .srct { font-weight: 600; margin-top: 6px; line-height: 1.35; }
+.drv { gap: 12px; }
+.drv .sub { color: var(--muted); margin-top: 2px; }
+.src { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0 0; }
+.src.newer { border-color: var(--line); }
+.srct { margin-top: 0; font-size: 14px; }
+.brand { position: relative; height: 78px; padding: 0 0 0 8px; margin-bottom: 14px; align-items: center; }
+.brand-turbo { position: absolute; left: 4px; top: 0; width: 94px; height: 78px; opacity: .9; }
+.brand-name { position: relative; margin-left: 52px; font-size: 30px; letter-spacing: 1.5px; text-shadow: 0 2px 10px #000, 0 0 3px #000, 0 0 18px #000; }
+.side-foot label.check { padding: 4px 4px 0; gap: 8px; cursor: pointer; }
+.side-foot input[type=checkbox] { width: 15px; height: 15px; }

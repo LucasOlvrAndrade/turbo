@@ -10,6 +10,18 @@ const os = require('node:os');
 const SMOKE = process.argv.includes('--smoke');
 let win;
 
+// Preferências simples em %APPDATA%\turbo\settings.json
+let settings = { alwaysAdmin: false };
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+function loadSettings() {
+  try { settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }; } catch { /* primeira execução */ }
+}
+function saveSettings() {
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2));
+}
+const relaunchArgs = () => process.argv.slice(1).filter((a) => a !== '--smoke');
+
 const ALLOWED_HOSTS = /(^|\.)(nvidia\.com|amd\.com|intel\.com|intel\.com\.br|lenovo\.com|dell\.com|hp\.com|asus\.com|gigabyte\.com|msi\.com|asrock\.com|acer\.com|realtek\.com|logitechg\.com|razer\.com|steelseries\.com|corsair\.com)$/i;
 
 function createWindow() {
@@ -34,7 +46,14 @@ function handle(channel, fn) {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  loadSettings();
+  // "Sempre abrir como administrador": pede elevação antes de mostrar a janela.
+  // Se o pedido do Windows for recusado, o app abre normalmente como usuário padrão.
+  if (!SMOKE && settings.alwaysAdmin && !(await sys.isAdmin())) {
+    const r = await sys.elevate(process.execPath, relaunchArgs());
+    if (r.ok) { app.quit(); return; }
+  }
   tweaks.init(app.getPath('userData'));
   sources.init(path.join(app.getPath('userData'), 'driver-cache'));
 
@@ -42,9 +61,15 @@ app.whenReady().then(() => {
   handle('sys:metrics', () => sys.metrics());
   handle('sys:isAdmin', () => sys.isAdmin());
   handle('sys:elevate', async () => {
-    const r = await sys.elevate(process.execPath, process.argv.slice(1).filter((a) => a !== '--smoke'));
+    const r = await sys.elevate(process.execPath, relaunchArgs());
     if (r.ok) setTimeout(() => app.quit(), 300);
     return r;
+  });
+  handle('settings:get', () => settings);
+  handle('settings:set', (patch) => {
+    if (patch && typeof patch.alwaysAdmin === 'boolean') settings.alwaysAdmin = patch.alwaysAdmin;
+    saveSettings();
+    return settings;
   });
   handle('sys:restorePoint', () => sys.restorePoint());
   handle('sys:firmware', () => sys.firmware());

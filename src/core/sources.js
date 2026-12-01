@@ -142,6 +142,18 @@ const PAGES = [
 // Fabricantes de chip que não publicam drivers: só o fabricante do PC ou da placa distribui.
 const OEM_ONLY = /qualcomm|atheros|mediatek|broadcom|asmedia|marvell/i;
 
+// Compara versões pontilhadas (31.0.101.2111). Retorna null quando não dá para comparar.
+function cmpVer(a, b) {
+  const ok = (v) => /^\d+(\.\d+){1,3}$/.test(String(v || ''));
+  if (!ok(a) || !ok(b)) return null;
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1;
+  }
+  return 0;
+}
+
 const dateOf = (s) => { const t = Date.parse(s || ''); return Number.isNaN(t) ? null : t; };
 
 async function search(inv, build) {
@@ -172,7 +184,9 @@ async function search(inv, build) {
         for (const d of hits) {
           const mine = dateOf(d.date);
           const theirs = dateOf(p.date);
-          add(d, { ...src, newer: d.status === 'missing' || d.status === 'generic' ? true : mine && theirs ? theirs > mine + 30 * DAY : null });
+          const byVer = cmpVer(p.version, d.version);
+          const newer = d.status === 'missing' || d.status === 'generic' ? true : byVer != null ? byVer > 0 : mine && theirs ? theirs > mine + 30 * DAY : null;
+          add(d, { ...src, newer, older: newer !== true && byVer != null && byVer < 0 });
         }
         if (!hits.length) extras.push({ ...src, category: p.category });
       }

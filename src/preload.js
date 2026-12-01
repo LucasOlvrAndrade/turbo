@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('turbo', {
   metrics: call('sys:metrics'),
   isAdmin: call('sys:isAdmin'),
   elevate: call('sys:elevate'),
+  getSettings: call('settings:get'),
+  setSettings: call('settings:set'),
   restorePoint: call('sys:restorePoint'),
   firmware: call('sys:firmware'),
   openRestore: call('sys:openRestore'),

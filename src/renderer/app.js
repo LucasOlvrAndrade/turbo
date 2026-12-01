@@ -623,29 +623,34 @@ async function pageDrivers(root, token) {
   const list = h('div');
   const res = () => (drvSearch && drvSearch.ok ? drvSearch : null);
 
-  const source = (s) => {
-    const meta = [s.version && `versão ${s.version}`, s.date, s.mb ? `${s.mb} MB` : null].filter(Boolean).join(' · ');
-    return h('div', { class: `src${s.newer ? ' newer' : ''}` },
-      h('div', { class: 'grow' }, h('div', { class: 'row' }, h('span', { class: `tag ${s.kind === 'oem' ? '' : s.kind === 'oem-only' ? 'amber' : 'blue'}` }, s.provider),
-        s.newer && h('span', { class: 'tag green', title: 'Mais novo que o driver instalado, ou o componente está sem driver' }, 'mais novo')),
-        h('div', { class: 'srct' }, s.title), meta && h('div', { class: 'sub mono' }, meta)),
-      s.url && h('button', { class: s.direct ? 'btn small' : 'btn ghost small', onclick: async () => { const r = await api.open(s.url); if (!r.ok) toast(r.error, true); } }, s.direct ? 'Baixar' : 'Abrir página'));
+  // Uma fonte por componente: instalador direto mais novo; senão a página do fabricante do chip.
+  const best = (x, srcs) => {
+    const usable = srcs.filter((s) => s.url && !s.older);
+    const fresh = usable.filter((s) => s.direct && s.newer).sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')))[0];
+    if (fresh) return fresh;
+    if (x.status === 'ok') return null;
+    return usable.find((s) => !s.direct && s.kind === 'page') || usable.find((s) => s.direct && s.newer !== false) || srcs.find((s) => s.kind === 'oem-only') || null;
   };
+
+  const source = (s) => h('div', { class: 'src' },
+    h('div', { class: 'grow' }, h('div', { class: 'srct clip', title: s.title }, s.title),
+      h('div', { class: 'sub' }, [s.provider, s.version && `v${s.version}`, s.date && String(s.date).slice(0, 4), s.mb ? `${s.mb} MB` : null].filter(Boolean).join(' · '))),
+    s.url && h('button', { class: s.direct ? 'btn small' : 'btn ghost small', onclick: async () => { const r = await api.open(s.url); if (!r.ok) toast(r.error, true); } }, s.direct ? 'Baixar' : 'Abrir página'));
 
   const device = (x) => {
     const [label, cls] = DRV_STATE[x.status];
     const r = res();
     const chip = r && r.names[x.id];
-    const meta = [x.maker || x.vendor || (chip && chip.vendor), x.friendly ? `${x.friendly} (${x.version})` : x.version, x.date && x.months != null ? `${x.date} · ${ageText(x.months)}` : null].filter(Boolean).join(' · ');
-    const srcs = r ? r.found[x.id] || [] : [];
+    const unnamed = x.status === 'missing' && chip && chip.device;
+    const installed = x.version ? `${x.friendly || x.version}${x.months != null ? ` · ${ageText(x.months)}` : ''}` : 'Sem driver instalado';
+    const pick = r ? best(x, r.found[x.id] || []) : null;
     return h('div', { class: `card drv ${x.status}` },
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't clip', title: x.name }, x.name),
-        h('div', { class: 'sub mono clip', title: x.hwid || '' }, meta || x.hwid || 'Sem driver associado')),
+      h('div', { class: 'row' }, h('div', { class: 'grow' },
+        h('div', { class: 't clamp2', title: x.name }, unnamed ? `${chip.vendor} ${chip.device}` : x.name),
+        h('div', { class: 'sub clip', title: x.hwid || '' }, unnamed ? `Aparece no Windows como "${x.name}"` : installed)),
         h('span', { class: `pill ${cls}` }, h('span', { class: `dot ${cls}` }), label)),
-      chip && chip.device && !x.name.includes(chip.device) && h('div', { class: 'sub' }, 'Identificado como: ', h('b', null, `${chip.vendor} ${chip.device}`)),
-      x.note && h('div', { class: 'sub muted' }, x.note), x.what && h('div', { class: 'sub accent' }, x.what),
-      srcs.map(source),
-      r && !srcs.length && x.status !== 'ok' && h('div', { class: 'sub muted' }, 'Nenhuma fonte oficial encontrada para este componente.'));
+      pick && source(pick),
+      r && !pick && x.status !== 'ok' && x.status !== 'disabled' && h('div', { class: 'sub' }, 'Sem fonte oficial conhecida para este componente.'));
   };
 
   const drawList = () => put(list, d.groups.flatMap((g) => [section(DRV_ICON[g.id] || 'chip', `${g.name} · ${g.devices.length}`), h('div', { class: 'grid g2' }, g.devices.map(device))]),
@@ -747,6 +752,13 @@ async function boot() {
   const el = $('#elevate');
   el.hidden = S.admin;
   el.onclick = elevate;
+  const always = $('#always-admin');
+  always.checked = Boolean((await api.getSettings()).alwaysAdmin);
+  always.onchange = async () => {
+    const s = await api.setSettings({ alwaysAdmin: always.checked });
+    always.checked = Boolean(s.alwaysAdmin);
+    toast(s.alwaysAdmin ? 'Nas próximas vezes o Turbo abre pedindo administrador.' : 'O Turbo volta a abrir como usuário padrão.');
+  };
   go('painel');
 }
 boot();
