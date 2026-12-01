@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 100">
+  <defs>
+    <radialGradient id="body" cx="32%" cy="26%" r="85%">
+      <stop offset="0" stop-color="#f1f2f4"/><stop offset=".28" stop-color="#a9adb5"/><stop offset=".62" stop-color="#5b5f68"/><stop offset="1" stop-color="#1c1d21"/>
+    </radialGradient>
+    <linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4e6e9"/><stop offset=".45" stop-color="#8d919a"/><stop offset="1" stop-color="#2a2b30"/>
+    </linearGradient>
+    <linearGradient id="lip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#9da1a9"/><stop offset="1" stop-color="#3b3d43"/>
+    </linearGradient>
+    <radialGradient id="bore" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3a1a0c"/><stop offset=".7" stop-color="#140b07"/><stop offset="1" stop-color="#050505"/>
+    </radialGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d7179"/><stop offset=".5" stop-color="#f4f5f7"/><stop offset="1" stop-color="#8b8f97"/>
+    </linearGradient>
+    <linearGradient id="blade2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3f4249"/><stop offset=".6" stop-color="#b9bcc3"/><stop offset="1" stop-color="#565961"/>
+    </linearGradient>
+    <radialGradient id="nut" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#a3a7af"/><stop offset="1" stop-color="#33353a"/>
+    </radialGradient>
+    <path id="main" d="M-2.2 -6.2C-4.6 -13.5 -2 -21 6.6 -25.6C9.4 -20 6.6 -12 3.2 -5.2Z"/>
+    <path id="split" d="M-1.4 -12C-2.6 -16.6 -0.2 -21.4 5.4 -24.8C7 -20.6 4.8 -15.6 2.4 -11Z"/>
+  </defs>
+
+  <!-- saída do compressor com flange -->
+  <path d="M52 8H100V34H86Z" fill="url(#pipe)"/>
+  <rect x="98" y="4" width="9" height="34" rx="2.2" fill="url(#lip)" stroke="#1a1b1e" stroke-width=".8"/>
+  <rect x="101.2" y="9" width="2.6" height="24" rx="1.3" fill="#0a0a0b" opacity=".75"/>
+
+  <!-- carcaça caracol: o raio cresce até encontrar a saída -->
+  <path d="M52 8C26 8 6 28 6 54C6 78 25 96 49 96C72 96 90 79 90 57C90 48 88 40 86 34L100 34V8Z" fill="url(#body)" stroke="#111214" stroke-width="1"/>
+  <path d="M14 40C20 24 34 14 52 13" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+  <path d="M82 72C76 84 64 91 50 91" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+
+  <!-- bocal de admissão -->
+  <circle cx="49" cy="54" r="33" fill="#0d0d0f"/>
+  <circle cx="49" cy="54" r="31" fill="none" stroke="url(#lip)" stroke-width="4.5"/>
+  <circle cx="49" cy="54" r="28" fill="url(#bore)"/>
+  <circle cx="49" cy="54" r="28" fill="none" stroke="#ff5a1f" stroke-width=".9" opacity=".8"/>
+
+  <!-- rotor: 7 pás principais e 7 intermediárias -->
+  <g transform="translate(49 54)">
+    <g fill="url(#blade2)" stroke="#16171a" stroke-width=".35">
+      <use href="#split" transform="rotate(25.7)"/><use href="#split" transform="rotate(77.1)"/><use href="#split" transform="rotate(128.6)"/><use href="#split" transform="rotate(180)"/><use href="#split" transform="rotate(231.4)"/><use href="#split" transform="rotate(282.9)"/><use href="#split" transform="rotate(334.3)"/>
+    </g>
+    <g fill="url(#blade)" stroke="#16171a" stroke-width=".4">
+      <use href="#main"/><use href="#main" transform="rotate(51.43)"/><use href="#main" transform="rotate(102.86)"/><use href="#main" transform="rotate(154.29)"/><use href="#main" transform="rotate(205.71)"/><use href="#main" transform="rotate(257.14)"/><use href="#main" transform="rotate(308.57)"/>
+    </g>
+    <circle r="7.4" fill="url(#nut)" stroke="#16171a" stroke-width=".6"/>
+    <path d="M0 -4.6L4 -2.3V2.3L0 4.6L-4 2.3V-2.3Z" fill="#4a4d54" stroke="#e8e9eb" stroke-width=".5"/>
+    <circle r="1.6" fill="#0c0c0d"/>
+  </g>
+</svg>

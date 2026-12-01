@@ -264,3 +264,6 @@ label.check { display: flex; align-items: center; gap: 10px; }
 .brand-name { position: relative; margin-left: 52px; font-size: 30px; letter-spacing: 1.5px; text-shadow: 0 2px 10px #000, 0 0 3px #000, 0 0 18px #000; }
 .side-foot label.check { padding: 4px 4px 0; gap: 8px; cursor: pointer; }
 .side-foot input[type=checkbox] { width: 15px; height: 15px; }
+.brand { height: 112px; padding: 0; margin: -6px 0 12px; justify-content: center; }
+.brand-turbo { left: 50%; top: 0; width: 126px; height: 112px; margin-left: -63px; opacity: .92; filter: drop-shadow(0 6px 14px #000a); }
+.brand-name { margin: 30px 0 0; font-size: 40px; letter-spacing: 3px; color: #fff; -webkit-text-stroke: 1.2px #0a0a0b; paint-order: stroke fill; text-shadow: 0 3px 0 #0a0a0b, 0 0 14px #000, 0 0 26px #000, 3px 4px 0 var(--accent); }
