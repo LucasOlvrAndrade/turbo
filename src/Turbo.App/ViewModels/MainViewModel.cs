@@ -38,7 +38,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavItem("bios", "BIOS", Icons.Chip, () => Soon("BIOS", "Análise do hardware e passo a passo do que ajustar", Icons.Chip, "Etapa 8")));
         Entries.Add(new NavItem("sistema", "Sistema", Icons.Monitor, () => Soon("Sistema", "Limpeza, inicialização e aplicativos do Windows", Icons.Monitor, "Etapa 5")));
         Entries.Add(new NavHeader("SEGURANÇA"));
-        Entries.Add(new NavItem("backups", "Backups", Icons.History, () => Soon("Backups", "Tudo o que o Turbo alterou e como voltar atrás", Icons.History, "Etapa 4")));
+        Entries.Add(new NavItem("backups", "Backups", Icons.History, () => new BackupsViewModel(this, Engine)));
         Entries.Add(new NavHeader("FERRAMENTAS"));
         Entries.Add(new NavItem("essenciais", "Apps Essenciais", Icons.Download, () => Soon("Apps Essenciais", "Instale seus aplicativos essenciais em poucos cliques", Icons.Download, "Etapa 6")));
         Entries.Add(new NavItem("drivers", "Drivers", Icons.Card, () => Soon("Drivers", "Todos os componentes do PC e o driver oficial de cada um", Icons.Card, "Etapa 7")));

@@ -77,6 +77,19 @@ public sealed class TweakEngine(TweakContext context, TweakStore store, IReadOnl
 {
     public IReadOnlyList<Tweak> Tweaks { get; } = tweaks ?? Catalog.Tweaks;
 
+    /// <summary>Ajustes criados em tempo de execução (perfis por jogo). Entram em aplicar, reverter e Backups, mas não no catálogo.</summary>
+    private readonly Dictionary<string, Tweak> _extra = [];
+
+    public void Register(IEnumerable<Tweak> extra)
+    {
+        foreach (var t in extra) _extra[t.Id] = t;
+    }
+
+    private Tweak? Find(string id) => Tweaks.FirstOrDefault(x => x.Id == id) ?? _extra.GetValueOrDefault(id);
+
+    /// <summary>Estado do catálogo mais os ajustes registrados em tempo de execução.</summary>
+    public IReadOnlyList<TweakStatus> GetAllStatus() => [.. Tweaks.Select(Status), .. _extra.Values.Select(Status)];
+
     private static string Explain(Exception e) => e switch
     {
         UnauthorizedAccessException or SecurityException => "O Windows negou a alteração. Este ajuste exige administrador.",
@@ -102,7 +115,7 @@ public sealed class TweakEngine(TweakContext context, TweakStore store, IReadOnl
 
     public TweakResult Apply(string id)
     {
-        var t = Tweaks.FirstOrDefault(x => x.Id == id);
+        var t = Find(id);
         if (t is null) return TweakResult.Fail("Ajuste desconhecido.");
         try
         {
@@ -123,7 +136,7 @@ public sealed class TweakEngine(TweakContext context, TweakStore store, IReadOnl
 
     public TweakResult Revert(string id)
     {
-        var t = Tweaks.FirstOrDefault(x => x.Id == id);
+        var t = Find(id);
         if (t is null) return TweakResult.Fail("Ajuste desconhecido.");
         try
         {
