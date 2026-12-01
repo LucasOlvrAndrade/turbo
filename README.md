@@ -1,53 +1,60 @@
 # Turbo
 
-Otimizador de Windows para jogos competitivos. Projeto de estudo, escrito do zero em Electron + PowerShell.
+Otimizador de Windows para jogos competitivos. Projeto de estudo (faculdade), sem fins comerciais, escrito em C# / WPF.
 
-A lista de funções foi inspirada no que otimizadores comerciais anunciam publicamente (painel, catálogo de ajustes, perfis, BIOS, limpeza, inicialização, apps, drivers, formatação). Nenhum código foi copiado ou descompilado, e a marca e o logotipo deles não são usados; todos os ajustes são configurações documentadas do Windows. Projeto privado, sem fins comerciais.
+O código é próprio: nada foi copiado nem descompilado, e todos os ajustes são configurações documentadas do Windows.
+
+A primeira versão, em Electron, está preservada no branch `electron`.
+
+## Requisitos
+
+- Windows 10 ou 11 (x64)
+- .NET 10 SDK
 
 ## Rodar
 
 ```
-npm install
-npm start
+dotnet run --project src/Turbo.App
 ```
 
-Ajustes em `HKLM`, serviços, `bcdedit`, plano de energia e ponto de restauração exigem administrador (botão "Reiniciar como administrador" dentro do app).
-
-## Instalador
-
-```nnpm run dist
-```n
-Gera `dist/Turbo-Setup-<versão>.exe` (NSIS, com atalho na área de trabalho e no menu Iniciar). O executável não é assinado, então o Windows SmartScreen avisa na primeira execução. O ícone vem de `build/icon.png`; para redesenhar, `npx electron build/make-icon.js`.
-
-No rodapé da barra lateral há a opção **Sempre abrir como administrador**: ligada, o app pede elevação ao iniciar.
-
-## Módulos
-
-| Tela | O que faz |
-|---|---|
-| Painel | CPU, GPU (NVIDIA via `nvidia-smi`), RAM e disco ao vivo; resumo do hardware |
-| Otimizações | 35 ajustes em 6 categorias, com busca, filtro, "Ativar Recomendadas", perfis (Seguro, Competitivo, Extremo) e reverter por cartão |
-| BIOS | Somente leitura: XMP/EXPO, dual channel, UEFI, Secure Boot, TPM, VBS + lista do que conferir no firmware |
-| Backups | Lista o que o Turbo alterou, restaura valores salvos e cria ponto de restauração |
-| Sistema › Limpeza | Temporários, cache do Windows Update, despejos, shaders e lixeira |
-| Sistema › Inicialização | Liga/desliga programas que abrem com o Windows (mesmo mecanismo do Gerenciador de Tarefas) |
-| Sistema › Apps do Windows | Remove aplicativos pré-instalados da Store para o usuário atual |
-| Apps essenciais | Instala lojas, dependências e monitores via `winget` |
-| Drivers | Inventário de todos os componentes, diagnóstico (sem driver / genérico / antigo), identificação por ID de hardware e busca do driver oficial nas fontes dos fabricantes: catálogo Lenovo por modelo, serviço de drivers da NVIDIA e páginas de download da Intel, AMD e Realtek. Não usa o Windows Update e não instala nada sozinho. |
-
-## Como o reverter funciona
-
-Antes de aplicar, o valor atual de cada chave/serviço é salvo em `%APPDATA%\turbo\state.json`. Reverter restaura esse valor; se o arquivo se perder, usa o padrão do Windows declarado em `src/core/catalog.js`.
-
-## Limites conhecidos
-
-- A tela de BIOS não grava no firmware. Isso depende de ferramentas proprietárias por fabricante e um valor errado pode impedir o boot.
-- Uso de GPU ao vivo só em placas NVIDIA.
-- Os ganhos de cada ajuste variam por máquina. O app não promete FPS: meça antes e depois.
+Em Debug o app abre como usuário comum. A versão Release sempre pede administrador (necessário para ajustes de sistema).
 
 ## Testes
 
 ```
-node test/engine.test.js   # aplicar/reverter numa chave de registro descartável
-npm run smoke              # abre o app, executa todas as leituras e fecha (não altera nada)
+dotnet test
 ```
+
+## Estrutura
+
+```
+Turbo.slnx
+src/Turbo.App/     interface WPF (Views, ViewModels, Controls, Themes, Assets)
+src/Turbo.Core/    regras, sem interface
+tests/             testes do Turbo.Core
+design/            imagem original da turbina usada na marca
+```
+
+## Andamento
+
+| Etapa | Conteúdo | Situação |
+|---|---|---|
+| 1 | Estrutura, tema e navegação | Feito |
+| 2 | Painel | A fazer |
+| 3 | Motor de ajustes e Otimizações | A fazer |
+| 4 | Backups | A fazer |
+| 5 | Sistema: Limpeza (com agendamento), Inicialização, Apps do Windows | A fazer |
+| 6 | Apps Essenciais | A fazer |
+| 7 | Drivers (inventário e busca nos fabricantes) | A fazer |
+| 8 | BIOS passo a passo | A fazer |
+| 9 | Perfis por jogo | A fazer |
+| 10 | Formatar Windows | A fazer |
+| 11 | Instalador | A fazer |
+
+## Verificação visual
+
+`Turbo.exe --page <id> --shot <arquivo.png>` abre numa tela, salva uma captura e fecha. Ids: `painel`, `otimizacoes`, `jogos`, `bios`, `sistema`, `backups`, `essenciais`, `drivers`, `formatar`.
+
+## Observação sobre a marca
+
+A imagem da turbina (`design/turbine-original.webp`) é uma prévia de banco de imagens com marca d'água. Serve para estudo privado; exige licença para qualquer distribuição.
