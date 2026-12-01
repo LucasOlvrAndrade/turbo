@@ -4,6 +4,8 @@
 //   cmd: { check, apply, revert, capture? } -> scripts PowerShell fixos
 // Antes de aplicar, o valor atual é salvo e é ele que volta ao reverter.
 
+const os = require('node:os');
+
 const HKLM = 'HKLM:\\';
 const HKCU = 'HKCU:\\';
 const MM = HKLM + 'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile';
@@ -32,7 +34,7 @@ const TWEAKS = [
     cmd: {
       capture: `((powercfg /getactivescheme) | Select-String -Pattern '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}').Matches[0].Value`,
       check: `[bool]((powercfg /getactivescheme) -match '${TURBO_PLAN}')`,
-      apply: `if(-not ((powercfg /list) -match '${TURBO_PLAN}')){ powercfg -duplicatescheme ${ULTIMATE} ${TURBO_PLAN} | Out-Null; powercfg -changename ${TURBO_PLAN} 'NitroTune' 'Desempenho maximo para jogos' }; powercfg -setactive ${TURBO_PLAN}; if($LASTEXITCODE -ne 0){ throw 'Falha ao ativar o plano de energia' }`,
+      apply: `if(-not ((powercfg /list) -match '${TURBO_PLAN}')){ powercfg -duplicatescheme ${ULTIMATE} ${TURBO_PLAN} | Out-Null; powercfg -changename ${TURBO_PLAN} 'Turbo' 'Desempenho maximo para jogos' }; powercfg -setactive ${TURBO_PLAN}; if($LASTEXITCODE -ne 0){ throw 'Falha ao ativar o plano de energia' }`,
       revert: `if($backup -and $backup -ne '${TURBO_PLAN}'){ powercfg -setactive $backup } else { powercfg -setactive ${BALANCED} }; powercfg -delete ${TURBO_PLAN} | Out-Null`,
     },
   },
@@ -85,6 +87,34 @@ const TWEAKS = [
     desc: 'Faz o desligamento ser completo em vez de hibernar o kernel. Evita estado "sujo" de drivers entre sessões; o boot fica alguns segundos mais lento.',
     risk: 'baixo',
     reg: [{ p: HKLM + 'SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power', n: 'HiberbootEnabled', t: 'DWord', v: 0, d: 1 }],
+  },
+
+  {
+    id: 'paginacao-kernel', cat: 'desempenho', title: 'Desativar paginação de memória do sistema',
+    desc: 'Mantém o kernel e os drivers sempre na RAM (DisablePagingExecutive) em vez de permitir que vão para o arquivo de paginação. Indicado com 16 GB ou mais.',
+    risk: 'médio', reboot: true,
+    reg: [{ p: HKLM + 'SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management', n: 'DisablePagingExecutive', t: 'DWord', v: 1, d: 0 }],
+  },
+  {
+    id: 'svchost-split', cat: 'desempenho', title: 'Desativar divisão de Service Host (svchost)',
+    desc: 'Ajusta o limite de divisão para o tamanho da sua RAM, fazendo os serviços voltarem a compartilhar processos svchost. Reduz a contagem de processos e o uso de memória.',
+    risk: 'baixo', reboot: true,
+    reg: [{ p: HKLM + 'SYSTEM\\CurrentControlSet\\Control', n: 'SvcHostSplitThresholdInKB', t: 'DWord', v: Math.min(2147483647, Math.ceil(os.totalmem() / 1024)), d: 3670016 }],
+  },
+  {
+    id: 'ntfs', cat: 'desempenho', title: 'Otimizar opções do NTFS',
+    desc: 'Para de gravar a data de último acesso a cada leitura de arquivo e de gerar nomes curtos 8.3. Menos escrita no disco em operações com muitos arquivos.',
+    risk: 'baixo', reboot: true,
+    reg: [
+      { p: HKLM + 'SYSTEM\\CurrentControlSet\\Control\\FileSystem', n: 'NtfsDisableLastAccessUpdate', t: 'DWord', v: 1, d: -2147483646 },
+      { p: HKLM + 'SYSTEM\\CurrentControlSet\\Control\\FileSystem', n: 'NtfsDisable8dot3NameCreation', t: 'DWord', v: 1, d: 2 },
+    ],
+  },
+  {
+    id: 'isolamento-nucleo', cat: 'desempenho', title: 'Desativar Isolamento de Núcleo',
+    desc: 'Desliga a Integridade de Memória (HVCI). Recupera alguns % de FPS em jogos limitados por CPU, mas remove uma proteção do Windows contra drivers maliciosos. Valorant pode exigir que fique ligado.',
+    risk: 'médio', reboot: true,
+    reg: [{ p: HKLM + 'SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity', n: 'Enabled', t: 'DWord', v: 0 }],
   },
 
   // ---------- Resposta ----------
@@ -276,7 +306,7 @@ const PROFILES = [
   {
     id: 'competitivo', name: 'Competitivo', tag: 'FPS e latência',
     desc: 'Tudo do Seguro mais prioridade de primeiro plano, HAGS, Power Throttling, timer e serviços de telemetria.',
-    tweaks: ['plano-energia', 'prioridade-primeiro-plano', 'mmcss-responsividade', 'mmcss-jogos', 'power-throttling', 'hags', 'modo-jogo', 'inicializacao-rapida', 'aceleracao-mouse', 'game-dvr', 'teclado-repeticao', 'teclas-aderencia', 'timer-global', 'menu-atraso', 'limite-rede-multimidia', 'nagle', 'otimizacao-entrega', 'transparencia', 'telemetria', 'id-anuncio', 'sugestoes', 'bing-iniciar', 'apps-segundo-plano', 'svc-diagtrack', 'svc-mapas'],
+    tweaks: ['plano-energia', 'prioridade-primeiro-plano', 'mmcss-responsividade', 'mmcss-jogos', 'power-throttling', 'hags', 'modo-jogo', 'inicializacao-rapida', 'svchost-split', 'ntfs', 'aceleracao-mouse', 'game-dvr', 'teclado-repeticao', 'teclas-aderencia', 'timer-global', 'menu-atraso', 'limite-rede-multimidia', 'nagle', 'otimizacao-entrega', 'transparencia', 'telemetria', 'id-anuncio', 'sugestoes', 'bing-iniciar', 'apps-segundo-plano', 'svc-diagtrack', 'svc-mapas'],
   },
   {
     id: 'extremo', name: 'Extremo', tag: 'PC só para jogar',
@@ -284,6 +314,10 @@ const PROFILES = [
     tweaks: TWEAKS.map((t) => t.id),
   },
 ];
+
+// Recomendados: tudo do perfil Competitivo que é de risco baixo.
+const REC = new Set(PROFILES[1].tweaks);
+for (const t of TWEAKS) t.rec = REC.has(t.id) && t.risk === 'baixo';
 
 const GAMES = [
   { name: 'Counter-Strike 2', notes: ['NVIDIA Reflex: Ativado + Boost', 'Modo de exibição: Tela inteira', 'V-Sync desligado no jogo e no driver', 'Multicore rendering ligado; limite fps_max um pouco abaixo do que a máquina sustenta'] },

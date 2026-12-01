@@ -12,13 +12,24 @@ const CLEAN = [
   { id: 'temp', label: 'Temporários do usuário', hint: 'Arquivos em %TEMP%. Os que estiverem em uso são mantidos.', dirs: [os.tmpdir()], on: true },
   { id: 'wintemp', label: 'Temporários do Windows', hint: 'Windows\\Temp.', dirs: [path.join(WIN, 'Temp')], admin: true, on: true },
   { id: 'wu', label: 'Cache do Windows Update', hint: 'Instaladores já aplicados. O Windows baixa de novo se precisar.', dirs: [path.join(WIN, 'SoftwareDistribution', 'Download')], admin: true, on: true },
+  { id: 'prefetch', label: 'Arquivos do Prefetch', hint: 'Cache que o Windows usa para acelerar a abertura de programas. É recriado sozinho.', dirs: [path.join(WIN, 'Prefetch')], admin: true, on: false },
+  { id: 'thumbs', label: 'Cache de miniaturas', hint: 'Miniaturas do Explorador de Arquivos. São recriadas quando necessário.', dirs: [path.join(LOCAL, 'Microsoft', 'Windows', 'Explorer')], match: /^(thumb|icon)cache_.*\.db$/i, on: false },
   { id: 'crash', label: 'Despejos de falha', hint: 'Arquivos .dmp de programas que travaram.', dirs: [path.join(LOCAL, 'CrashDumps')], on: true },
   { id: 'shaders', label: 'Cache de shaders', hint: 'DirectX, NVIDIA e AMD. Os jogos recompilam na próxima abertura (primeira partida pode engasgar).', dirs: [path.join(LOCAL, 'D3DSCache'), path.join(LOCAL, 'NVIDIA', 'DXCache'), path.join(LOCAL, 'NVIDIA', 'GLCache'), path.join(LOCAL, 'AMD', 'DxCache')], on: false },
   { id: 'bin', label: 'Lixeira', hint: 'Esvazia a lixeira de todas as unidades. Não tem volta.', bin: true, on: false },
 ];
 
-async function dirSize(dir) {
+async function dirSize(dir, match) {
   let total = 0;
+  let files = 0;
+  if (match) {
+    let names = [];
+    try { names = await fs.promises.readdir(dir); } catch { /* pasta ausente */ }
+    for (const n of names.filter((x) => match.test(x))) {
+      try { total += (await fs.promises.lstat(path.join(dir, n))).size; files++; } catch { /* em uso */ }
+    }
+    return { bytes: total, files };
+  }
   const stack = [dir];
   while (stack.length) {
     const cur = stack.pop();
@@ -29,25 +40,31 @@ async function dirSize(dir) {
       if (e.isSymbolicLink()) continue;
       if (e.isDirectory()) stack.push(p);
       else {
-        try { total += (await fs.promises.lstat(p)).size; } catch { /* em uso */ }
+        try { total += (await fs.promises.lstat(p)).size; files++; } catch { /* em uso */ }
       }
     }
   }
-  return total;
+  return { bytes: total, files };
 }
 
-async function targetSize(t) {
+async function targetStat(t) {
   if (t.bin) {
-    const r = await ps("$s=0; (New-Object -ComObject Shell.Application).NameSpace(10).Items() | ForEach-Object { $s+=$_.Size }; $s");
-    return Number(r.stdout) || 0;
+    const r = await ps("$s=0; $n=0; (New-Object -ComObject Shell.Application).NameSpace(10).Items() | ForEach-Object { $s+=$_.Size; $n++ }; \"$s $n\"");
+    const [bytes, files] = r.stdout.split(' ').map(Number);
+    return { bytes: bytes || 0, files: files || 0 };
   }
-  let sum = 0;
-  for (const d of t.dirs) sum += await dirSize(d);
+  const sum = { bytes: 0, files: 0 };
+  for (const d of t.dirs) {
+    const s = await dirSize(d, t.match);
+    sum.bytes += s.bytes;
+    sum.files += s.files;
+  }
   return sum;
 }
+const targetSize = async (t) => (await targetStat(t)).bytes;
 
 async function cleanScan() {
-  return Promise.all(CLEAN.map(async (t) => ({ id: t.id, label: t.label, hint: t.hint, admin: Boolean(t.admin), on: t.on, bytes: await targetSize(t) })));
+  return Promise.all(CLEAN.map(async (t) => ({ id: t.id, label: t.label, hint: t.hint, admin: Boolean(t.admin), on: t.on, danger: Boolean(t.bin), ...(await targetStat(t)) })));
 }
 
 async function cleanRun(ids) {
@@ -60,7 +77,7 @@ async function cleanRun(ids) {
         let entries = [];
         try { entries = await fs.promises.readdir(d); } catch { continue; }
         // Apaga só o conteúdo; a pasta em si permanece.
-        for (const name of entries) await fs.promises.rm(path.join(d, name), { recursive: true, force: true }).catch(() => {});
+        for (const name of entries.filter((n) => !t.match || t.match.test(n))) await fs.promises.rm(path.join(d, name), { recursive: true, force: true }).catch(() => {});
       }
     }
     freed += Math.max(0, before - (await targetSize(t)));
@@ -83,7 +100,9 @@ foreach($h in 'HKCU','HKLM'){
       if(-not $n){ continue }
       $en=$true
       try { $b=(Get-Item $ap -ErrorAction Stop).GetValue($n); if($b -and ($b[0] % 2) -eq 1){ $en=$false } } catch {}
-      $out+=[pscustomobject]@{ hive=$h; name=$n; command=[string]$k.GetValue($n); enabled=$en }
+      $cmd=[string]$k.GetValue($n); $pub=$null
+      try { $exe=$null; if($cmd -match '^\\s*"([^"]+)"'){ $exe=$Matches[1] } elseif($cmd -match '^\\s*(.+?\\.exe)'){ $exe=$Matches[1] }; if($exe){ $pub=(Get-Item -LiteralPath ([Environment]::ExpandEnvironmentVariables($exe)) -ErrorAction Stop).VersionInfo.CompanyName } } catch {}
+      $out+=[pscustomobject]@{ hive=$h; name=$n; command=$cmd; enabled=$en; publisher=$pub; updater=[bool]($n -match 'update|updater') }
     }
   }
 }
@@ -130,17 +149,28 @@ async function appxRemove(fulls) {
 
 // ---------- apps essenciais (winget) ----------
 const ESSENTIALS = [
-  { id: 'Valve.Steam', name: 'Steam', group: 'Lojas' },
-  { id: 'EpicGames.EpicGamesLauncher', name: 'Epic Games Launcher', group: 'Lojas' },
-  { id: 'Discord.Discord', name: 'Discord', group: 'Comunicação' },
-  { id: 'Microsoft.VCRedist.2015+.x64', name: 'Visual C++ 2015–2022 (x64)', group: 'Dependências' },
-  { id: 'Microsoft.DirectX', name: 'DirectX End-User Runtime', group: 'Dependências' },
-  { id: 'Microsoft.DotNet.DesktopRuntime.8', name: '.NET Desktop Runtime 8', group: 'Dependências' },
-  { id: 'Guru3D.Afterburner', name: 'MSI Afterburner', group: 'Monitoramento' },
-  { id: 'REALiX.HWiNFO', name: 'HWiNFO', group: 'Monitoramento' },
-  { id: 'OBSProject.OBSStudio', name: 'OBS Studio', group: 'Captura' },
-  { id: '7zip.7zip', name: '7-Zip', group: 'Utilitários' },
-  { id: 'Brave.Brave', name: 'Brave', group: 'Utilitários' },
+  { id: 'Valve.Steam', name: 'Steam', group: 'Jogos', desc: 'Loja e launcher da Valve: CS2, Dota 2 e a maior biblioteca do PC.' },
+  { id: 'EpicGames.EpicGamesLauncher', name: 'Epic Games Launcher', group: 'Jogos', desc: 'Launcher da Epic para Fortnite e jogos gratuitos.' },
+  { id: 'ElectronicArts.EADesktop', name: 'EA App', group: 'Jogos', desc: 'Launcher para Battlefield, EA FC e Apex Legends.' },
+  { id: 'Ubisoft.Connect', name: 'Ubisoft Connect', group: 'Jogos', desc: 'Launcher para Rainbow Six Siege e jogos da Ubisoft.' },
+  { id: 'GOG.Galaxy', name: 'GOG Galaxy', group: 'Jogos', desc: 'Loja sem DRM e biblioteca unificada.' },
+  { id: 'Discord.Discord', name: 'Discord', group: 'Comunicação', desc: 'Voz e texto para jogar em grupo.' },
+  { id: 'TeamSpeakSystems.TeamSpeakClient', name: 'TeamSpeak', group: 'Comunicação', desc: 'Voz de baixa latência para times.' },
+  { id: 'Brave.Brave', name: 'Brave', group: 'Navegadores', desc: 'Navegador com bloqueio de anúncios embutido.' },
+  { id: 'Google.Chrome', name: 'Google Chrome', group: 'Navegadores', desc: 'Navegador do Google.' },
+  { id: 'Mozilla.Firefox', name: 'Firefox', group: 'Navegadores', desc: 'Navegador da Mozilla.' },
+  { id: 'Opera.OperaGX', name: 'Opera GX', group: 'Navegadores', desc: 'Navegador com limitadores de CPU e RAM.' },
+  { id: 'Microsoft.VCRedist.2015+.x64', name: 'Visual C++ 2015–2022 (x64)', group: 'Dependências', desc: 'Bibliotecas exigidas pela maioria dos jogos.' },
+  { id: 'Microsoft.DirectX', name: 'DirectX End-User Runtime', group: 'Dependências', desc: 'Componentes DirectX 9–11 usados por jogos antigos.' },
+  { id: 'Microsoft.DotNet.DesktopRuntime.8', name: '.NET Desktop Runtime 8', group: 'Dependências', desc: 'Necessário para launchers e ferramentas em .NET.' },
+  { id: 'Guru3D.Afterburner', name: 'MSI Afterburner', group: 'Monitoramento', desc: 'Overlay de FPS, temperaturas e curva de ventoinha.' },
+  { id: 'REALiX.HWiNFO', name: 'HWiNFO', group: 'Monitoramento', desc: 'Sensores detalhados de todo o hardware.' },
+  { id: 'CPUID.CPU-Z', name: 'CPU-Z', group: 'Monitoramento', desc: 'Confere CPU, memória e se o XMP/EXPO está ativo.' },
+  { id: 'CrystalDewWorld.CrystalDiskInfo', name: 'CrystalDiskInfo', group: 'Monitoramento', desc: 'Saúde e temperatura de SSDs e HDs.' },
+  { id: 'OBSProject.OBSStudio', name: 'OBS Studio', group: 'Utilitários', desc: 'Gravação e transmissão.' },
+  { id: '7zip.7zip', name: '7-Zip', group: 'Utilitários', desc: 'Compactador gratuito.' },
+  { id: 'VideoLAN.VLC', name: 'VLC', group: 'Utilitários', desc: 'Player que abre qualquer formato de vídeo.' },
+  { id: 'Spotify.Spotify', name: 'Spotify', group: 'Utilitários', desc: 'Música.' },
 ];
 
 function wingetInstall(id, onLine) {
@@ -199,7 +229,7 @@ function unattend({ user, keyboard, localAccount, privacy }) {
   const kb = keyboard === 'us-intl' ? '0416:00020409' : '0416:00010416';
   const attrs = 'processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS"';
   const content = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Gerado pelo NitroTune. Copie para a raiz do pendrive de instalação como autounattend.xml.
+<!-- Gerado pelo Turbo. Copie para a raiz do pendrive de instalação como autounattend.xml.
      Este arquivo NÃO particiona nem apaga discos: a escolha do disco continua manual. -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
   <settings pass="oobeSystem">

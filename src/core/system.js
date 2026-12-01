@@ -60,6 +60,7 @@ async function metrics() {
     ram: { used: usedMem, total: totalMem, pct: Math.round((100 * usedMem) / totalMem) },
     gpu: await nvidia(),
     disk,
+    uptime: os.uptime(),
   };
 }
 
@@ -77,12 +78,12 @@ $vbs=$null; try { $vbs=(Get-CimInstance -Namespace root/Microsoft/Windows/Device
 [pscustomobject]@{
   cpu=$cpu.Name.Trim(); cores=$cpu.NumberOfCores; threads=$cpu.NumberOfLogicalProcessors; cpuVendor=$cpu.Manufacturer
   virtFirmware=$cpu.VirtualizationFirmwareEnabled; hypervisor=$cs.HypervisorPresent; vbs=$vbs
-  os=$os.Caption; build=$os.BuildNumber
+  os=$os.Caption; build=$os.BuildNumber; displayVersion=$(try { (Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' -Name DisplayVersion -ErrorAction Stop).DisplayVersion } catch { $null })
   board=("$($bb.Manufacturer) $($bb.Product)").Trim(); boardVendor=$bb.Manufacturer
   biosVersion=$bios.SMBIOSBIOSVersion; biosDate=$(if($bios.ReleaseDate){$bios.ReleaseDate.ToString('yyyy-MM-dd')})
   secureBoot=$sb; tpm=$tpm; uefi=$uefi
   gpus=@(Get-CimInstance Win32_VideoController | ForEach-Object { [pscustomobject]@{ name=$_.Name; driver=$_.DriverVersion; date=$(if($_.DriverDate){$_.DriverDate.ToString('yyyy-MM-dd')}); hz=$_.CurrentRefreshRate; res="$($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution)" } })
-  ram=@(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [pscustomobject]@{ gb=[math]::Round($_.Capacity/1GB); speed=$_.Speed; configured=$_.ConfiguredClockSpeed; maker=$_.Manufacturer; part=([string]$_.PartNumber).Trim(); slot=$_.DeviceLocator } })
+  ram=@(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [pscustomobject]@{ gb=[math]::Round($_.Capacity/1GB); speed=$_.Speed; type=$_.SMBIOSMemoryType; configured=$_.ConfiguredClockSpeed; maker=$_.Manufacturer; part=([string]$_.PartNumber).Trim(); slot=$_.DeviceLocator } })
   disks=@(Get-PhysicalDisk -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ name=$_.FriendlyName; media=[string]$_.MediaType; bus=[string]$_.BusType; gb=[math]::Round($_.Size/1GB) } })
 } | ConvertTo-Json -Compress -Depth 4
 `;
@@ -118,7 +119,7 @@ async function elevate(exe, args) {
 async function restorePoint() {
   const r = await ps(
     "$ErrorActionPreference='Stop'; Enable-ComputerRestore -Drive \"$env:SystemDrive\\\"; " +
-      "Checkpoint-Computer -Description 'NitroTune' -RestorePointType MODIFY_SETTINGS -WarningVariable w -WarningAction SilentlyContinue; if($w){ Write-Output \"WARN:$w\" }",
+      "Checkpoint-Computer -Description 'Turbo' -RestorePointType MODIFY_SETTINGS -WarningVariable w -WarningAction SilentlyContinue; if($w){ Write-Output \"WARN:$w\" }",
     { timeout: 180000 },
   );
   if (!r.ok) return { ok: false, error: r.stderr || 'Falha ao criar o ponto de restauração' };
@@ -127,6 +128,7 @@ async function restorePoint() {
 }
 
 const rebootToFirmware = () => ps('shutdown /r /fw /t 5');
+const openSystemRestore = () => ps('Start-Process rstrui.exe');
 
 // ---------- análise de firmware (somente leitura) ----------
 async function firmware() {
@@ -172,4 +174,4 @@ async function firmware() {
   return { board: i.board, biosVersion: i.biosVersion, biosDate: i.biosDate, cpu: i.cpu, checks, manual };
 }
 
-module.exports = { metrics, info, isAdmin, elevate, restorePoint, rebootToFirmware, firmware };
+module.exports = { metrics, info, isAdmin, elevate, restorePoint, rebootToFirmware, openSystemRestore, firmware };

@@ -1,5 +1,5 @@
 {
-  "name": "nitrotune",
+  "name": "turbo",
   "version": "0.1.0",
   "description": "Otimizador de Windows para jogos competitivos (projeto de estudo)",
   "main": "src/main.js",

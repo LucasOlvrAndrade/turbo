@@ -60,7 +60,7 @@ async function list() {
     profiles: PROFILES,
     games: GAMES,
     tweaks: TWEAKS.map((t) => ({
-      id: t.id, cat: t.cat, title: t.title, desc: t.desc, risk: t.risk,
+      id: t.id, cat: t.cat, title: t.title, desc: t.desc, risk: t.risk, rec: Boolean(t.rec),
       admin: t.admin, reboot: Boolean(t.reboot), relog: Boolean(t.relog),
       active: isActive(t, raw),
       missing: Boolean(t.svc && raw[t.id] == null),

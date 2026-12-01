@@ -2,13 +2,14 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
-contextBridge.exposeInMainWorld('nitro', {
+contextBridge.exposeInMainWorld('turbo', {
   info: call('sys:info'),
   metrics: call('sys:metrics'),
   isAdmin: call('sys:isAdmin'),
   elevate: call('sys:elevate'),
   restorePoint: call('sys:restorePoint'),
   firmware: call('sys:firmware'),
+  openRestore: call('sys:openRestore'),
   rebootFirmware: call('sys:rebootFirmware'),
   tweaks: call('tweaks:list'),
   applyTweak: call('tweaks:apply'),

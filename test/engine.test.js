@@ -1,4 +1,4 @@
-// Testa aplicar/reverter numa chave descartável (HKCU\Software\NitroTuneSelfTest).
+// Testa aplicar/reverter numa chave descartável (HKCU\Software\TurboSelfTest).
 // Não toca em nenhum ajuste real do catálogo. Uso: node test/engine.test.js
 const os = require('node:os');
 const fs = require('node:fs');
@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const { TWEAKS } = require('../src/core/catalog');
 const { ps } = require('../src/core/ps');
 
-const KEY = 'HKCU:\\Software\\NitroTuneSelfTest';
+const KEY = 'HKCU:\\Software\\TurboSelfTest';
 TWEAKS.push({
   id: '__selftest', cat: 'desempenho', title: 't', desc: 'd', risk: 'baixo', admin: false,
   reg: [
@@ -22,7 +22,7 @@ const read = async (sub, name) => (await ps(`try { (Get-Item -LiteralPath '${KEY
 const status = async () => (await tweaks.list()).tweaks.find((t) => t.id === '__selftest');
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nitrotune-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'turbo-test-'));
   tweaks.init(dir);
   try {
     await ps(`New-Item -Path '${KEY}' -Force | Out-Null; New-ItemProperty -LiteralPath '${KEY}' -Name Existing -PropertyType String -Value 'original' -Force | Out-Null`);

@@ -45,6 +45,7 @@ app.whenReady().then(() => {
   });
   handle('sys:restorePoint', () => sys.restorePoint());
   handle('sys:firmware', () => sys.firmware());
+  handle('sys:openRestore', async () => ({ ok: (await sys.openSystemRestore()).ok }));
   handle('sys:rebootFirmware', async () => {
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning', buttons: ['Cancelar', 'Reiniciar agora'], defaultId: 0, cancelId: 0,
@@ -95,7 +96,7 @@ app.on('window-all-closed', () => app.quit());
 async function smoke() {
   const out = {};
   try {
-    const shotDir = process.env.NITRO_SHOT_DIR;
+    const shotDir = process.env.TURBO_SHOT_DIR;
     const list = await tweaks.list();
     out.tweaks = list.tweaks.length;
     out.active = list.tweaks.filter((t) => t.active).map((t) => t.id);
@@ -111,11 +112,13 @@ async function smoke() {
     out.drivers = drv.error ? drv : { gpus: drv.gpus.length, others: drv.others.length };
     out.unattend = tools.unattend({ user: 'Jogador', keyboard: 'abnt2', localAccount: true, privacy: true }).ok;
     if (shotDir) {
-      win.setSize(1240, 800);
+      // Fora da área visível: a janela de teste não deve receber cliques do usuário.
+      win.setBounds({ x: -4000, y: -4000, width: 1240, height: 800 });
+      win.setSkipTaskbar(true);
       win.showInactive();
-      for (const page of (process.env.NITRO_SHOT_PAGES || 'painel').split(',')) {
+      for (const page of (process.env.TURBO_SHOT_PAGES || 'painel').split(',')) {
         await win.webContents.executeJavaScript(`window.__go(${JSON.stringify(page)})`);
-        await new Promise((r) => setTimeout(r, Number(process.env.NITRO_SHOT_WAIT) || 6000));
+        await new Promise((r) => setTimeout(r, Number(process.env.TURBO_SHOT_WAIT) || 6000));
         fs.writeFileSync(path.join(shotDir, `${page}.png`), (await win.webContents.capturePage()).toPNG());
       }
     }

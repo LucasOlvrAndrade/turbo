@@ -1,8 +1,8 @@
-# NitroTune
+# Turbo
 
 Otimizador de Windows para jogos competitivos. Projeto de estudo, escrito do zero em Electron + PowerShell.
 
-A lista de funções foi inspirada no que otimizadores comerciais anunciam publicamente (painel, catálogo de ajustes, perfis, BIOS, limpeza, inicialização, apps, drivers, formatação). Nenhum código, marca, texto ou tela de terceiros foi copiado ou descompilado; todos os ajustes são configurações documentadas do Windows.
+A lista de funções foi inspirada no que otimizadores comerciais anunciam publicamente (painel, catálogo de ajustes, perfis, BIOS, limpeza, inicialização, apps, drivers, formatação). Nenhum código foi copiado ou descompilado, e a marca e o logotipo deles não são usados; todos os ajustes são configurações documentadas do Windows. Projeto privado, sem fins comerciais.
 
 ## Rodar
 
@@ -18,19 +18,19 @@ Ajustes em `HKLM`, serviços, `bcdedit`, plano de energia e ponto de restauraç�
 | Tela | O que faz |
 |---|---|
 | Painel | CPU, GPU (NVIDIA via `nvidia-smi`), RAM e disco ao vivo; resumo do hardware |
-| Otimizações | 31 ajustes em 6 categorias, cada um com descrição, risco e botão de reverter |
-| Perfis | Seguro, Competitivo e Extremo; cria ponto de restauração antes de aplicar |
+| Otimizações | 35 ajustes em 6 categorias, com busca, filtro, "Ativar Recomendadas", perfis (Seguro, Competitivo, Extremo) e reverter por cartão |
 | BIOS | Somente leitura: XMP/EXPO, dual channel, UEFI, Secure Boot, TPM, VBS + lista do que conferir no firmware |
-| Limpeza | Temporários, cache do Windows Update, despejos, shaders e lixeira |
-| Inicialização | Liga/desliga programas que abrem com o Windows (mesmo mecanismo do Gerenciador de Tarefas) |
-| Apps do Windows | Remove aplicativos pré-instalados da Store para o usuário atual |
+| Backups | Lista o que o Turbo alterou, restaura valores salvos e cria ponto de restauração |
+| Sistema › Limpeza | Temporários, cache do Windows Update, despejos, shaders e lixeira |
+| Sistema › Inicialização | Liga/desliga programas que abrem com o Windows (mesmo mecanismo do Gerenciador de Tarefas) |
+| Sistema › Apps do Windows | Remove aplicativos pré-instalados da Store para o usuário atual |
 | Apps essenciais | Instala lojas, dependências e monitores via `winget` |
 | Drivers | Versão e idade dos drivers; link para a página oficial do fabricante |
 | Formatação | Gera `autounattend.xml` (idioma, teclado, conta local) e guia a instalação limpa |
 
 ## Como o reverter funciona
 
-Antes de aplicar, o valor atual de cada chave/serviço é salvo em `%APPDATA%\nitrotune\state.json`. Reverter restaura esse valor; se o arquivo se perder, usa o padrão do Windows declarado em `src/core/catalog.js`.
+Antes de aplicar, o valor atual de cada chave/serviço é salvo em `%APPDATA%\turbo\state.json`. Reverter restaura esse valor; se o arquivo se perder, usa o padrão do Windows declarado em `src/core/catalog.js`.
 
 ## Limites conhecidos
 
