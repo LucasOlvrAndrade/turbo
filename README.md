@@ -25,8 +25,7 @@ Ajustes em `HKLM`, serviços, `bcdedit`, plano de energia e ponto de restauraç�
 | Sistema › Inicialização | Liga/desliga programas que abrem com o Windows (mesmo mecanismo do Gerenciador de Tarefas) |
 | Sistema › Apps do Windows | Remove aplicativos pré-instalados da Store para o usuário atual |
 | Apps essenciais | Instala lojas, dependências e monitores via `winget` |
-| Drivers | Versão e idade dos drivers; link para a página oficial do fabricante |
-| Formatação | Gera `autounattend.xml` (idioma, teclado, conta local) e guia a instalação limpa |
+| Drivers | Inventário de todos os componentes (vídeo, chipset, áudio, rede, Bluetooth, armazenamento, USB, periféricos), diagnóstico de driver faltando/genérico/antigo, busca e instalação pelo catálogo do Windows Update e link de suporte do fabricante |
 
 ## Como o reverter funciona
 
@@ -35,7 +34,6 @@ Antes de aplicar, o valor atual de cada chave/serviço é salvo em `%APPDATA%\tu
 ## Limites conhecidos
 
 - A tela de BIOS não grava no firmware. Isso depende de ferramentas proprietárias por fabricante e um valor errado pode impedir o boot.
-- A formatação não grava pendrive nem particiona disco; usa a ferramenta oficial da Microsoft.
 - Uso de GPU ao vivo só em placas NVIDIA.
 - Os ganhos de cada ajuste variam por máquina. O app não promete FPS: meça antes e depois.
 

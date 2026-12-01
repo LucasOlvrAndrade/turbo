@@ -604,83 +604,105 @@ async function pageEssenciais(root, token) {
 }
 
 // ======================= Drivers =======================
-const ageText = (m) => (m == null ? 'Sem data' : m < 1 ? 'Recente' : `${m} ${m === 1 ? 'mês' : 'meses'}`);
+const DRV_ICON = { video: 'card', chipset: 'chip', audio: 'play', rede: 'refresh', bluetooth: 'rocket', disco: 'disk', usb: 'download', perifericos: 'monitor', outros: 'grid' };
+const DRV_STATE = { missing: ['Sem driver', 'bad'], generic: ['Genérico', 'warn'], old: ['Antigo', 'warn'], disabled: ['Desativado', ''], ok: ['Em dia', 'ok'] };
+const ageText = (m) => (m == null ? '' : m < 1 ? 'recente' : m < 24 ? `${m} ${m === 1 ? 'mês' : 'meses'}` : `${Math.floor(m / 12)} anos`);
+let wuCache = null;
 
 async function pageDrivers(root, token) {
-  root.append(loading('Lendo drivers instalados (pode levar alguns segundos)…'));
+  root.append(loading('Analisando todos os componentes do PC (pode levar alguns segundos)…'));
   const d = await api.drivers();
   if (S.token !== token) return;
   if (d.error) return put(root, h('div', { class: 'empty' }, d.error));
-  const VENDOR = { nvidia: 'NVIDIA', amd: 'AMD', intel: 'Intel' };
-  const big = (kicker, name, detail, months, url, ic) => {
-    const foot = h('div', { class: 'row' }, h('span', { class: 'muted mono grow clip' }, detail),
-      h('button', { class: 'btn ghost small', disabled: !url, onclick: () => api.open(url) }, icon('search'), 'Verificar atualização'));
-    foot.style.marginTop = '22px'; foot.style.paddingTop = '16px'; foot.style.borderTop = '1px solid var(--line)';
-    return h('div', { class: 'card' }, h('div', { class: 'row' }, ibox(ic, 'lg'),
-      h('div', { class: 'grow' }, h('div', { class: 'small dim' }, kicker.toUpperCase()), h('div', { class: 't' }, name)),
-      h('span', { class: `pill ${months != null && months >= 12 ? 'warn' : months != null ? 'ok' : ''}` }, h('span', { class: `dot ${months != null && months >= 12 ? 'warn' : months != null ? 'ok' : ''}` }), ageText(months))), foot);
+  const issues = d.summary.missing + d.summary.generic + d.summary.old;
+  setBadge(h('span', { class: `pill ${issues ? 'warn' : 'ok'}` }, `${d.summary.total} componentes · `, h('b', null, issues ? `${issues} pedem atenção` : 'tudo em dia')));
+  $('#page-sub').textContent = 'Todos os componentes do PC, o driver que cada um usa e o que falta instalar ou atualizar.';
+
+  const stat = (n, text, cls) => h('div', null, h('span', { class: `num ${cls}` }, String(n)), h('span', { class: 'muted' }, text));
+  const wu = h('div');
+
+  const device = (x) => {
+    const [label, cls] = DRV_STATE[x.status];
+    const meta = [x.maker || x.vendor, x.friendly ? `${x.friendly} (${x.version})` : x.version, x.date && x.months != null ? `${x.date} · ${ageText(x.months)}` : null].filter(Boolean).join(' · ');
+    return h('div', { class: `card rowcard drv ${x.status}` },
+      h('div', { class: 'grow' }, h('div', { class: 't clip', title: x.name }, x.name),
+        h('div', { class: 'sub mono clip', title: x.hwid || '' }, meta || x.hwid || 'Sem driver associado'),
+        x.note && h('div', { class: 'sub' }, x.note), x.what && h('div', { class: 'sub accent' }, x.what)),
+      x.url && h('button', { class: 'btn ghost small', onclick: () => api.open(x.url) }, 'Site oficial'),
+      h('span', { class: `pill ${cls}` }, h('span', { class: `dot ${cls}` }), label));
   };
-  const chipset = d.others.find((o) => o.cls === 'Chipset');
-  const chipUrl = chipset && /amd/i.test(chipset.vendor) ? 'https://www.amd.com/pt/support/download/drivers.html' : chipset && /intel/i.test(chipset.vendor) ? 'https://www.intel.com.br/content/www/br/pt/download-center/home.html' : null;
-  const rest = d.others.filter((o) => o !== chipset);
-  put(root, 
-    h('div', { class: 'grid g2' },
-      d.gpus.map((g) => big(`GPU · ${VENDOR[g.vendor] || 'vídeo'}`, g.name, `${g.friendly ? `${g.friendly} · ` : ''}${g.version || '?'} · ${g.date || 'sem data'}`, g.months, g.url, 'card')),
-      chipset ? big(`Chipset · ${chipset.vendor}`, chipset.name, `${chipset.version || '?'} · ${chipset.date || 'sem data'}`, chipset.months, chipUrl, 'chip') : null),
-    h('div', { class: 'card rowcard' }, ibox('refresh', 'lg'),
-      h('div', { class: 'grow' }, h('div', { class: 't' }, 'Atualizações direto da fonte'),
-        h('div', { class: 'sub' }, 'O botão abre a página oficial do fabricante (NVIDIA, AMD, Intel). Nada é baixado nem instalado sozinho; a idade mostrada é a data declarada pelo driver instalado.'))),
-    rest.length ? section('chip', 'Outros drivers de fabricante') : null,
-    rest.length ? h('div', { class: 'grid g2' }, rest.map((o) => h('div', { class: 'card rowcard' },
-      h('div', { class: 'grow' }, h('div', { class: 't clip' }, o.name), h('div', { class: 'sub mono clip' }, `${o.vendor} · ${o.version || '?'} · ${o.date || 'sem data'}`)),
-      h('span', { class: 'tag grey' }, o.cls), h('span', { class: `pill ${o.months != null && o.months >= 12 ? 'warn' : ''}` }, ageText(o.months))))) : null);
-  root.children[1].style.marginTop = '16px';
-}
 
-// ======================= Formatar Windows =======================
-const W = { step: 0, version: '11', user: 'Jogador', keyboard: 'abnt2', local: true, privacy: true };
-
-function pageFormatar(root) {
-  const STEPS = ['Versão', 'Conta', 'Pendrive', 'Revisão'];
-  const URL = { 11: 'https://www.microsoft.com/pt-br/software-download/windows11', 10: 'https://www.microsoft.com/pt-br/software-download/windows10' };
-  const draw = () => {
-    const option = (v, title, text, rec) => h('label', { class: `option${W.version === v ? ' on' : ''}` },
-      h('input', { type: 'radio', name: 'ver', checked: W.version === v, onchange: () => { W.version = v; draw(); } }),
-      h('div', null, h('div', { class: 'row' }, h('span', { class: 't' }, title), rec && h('span', { class: 'tag' }, 'Recomendado')), h('div', { class: 'muted' }, text)));
-    const head = (ic, title, text) => h('div', { class: 'row' }, ibox(ic), h('div', null, h('div', { class: 't' }, title), h('div', { class: 'muted' }, text)));
-    let content;
-    if (W.step === 0) {
-      content = [head('windows', 'Versão do Windows', 'A imagem vem sempre da Microsoft, na versão mais recente.'),
-        option('11', 'Windows 11', 'O mais atual, com melhor suporte a hardware novo e a anti-cheats.', true),
-        option('10', 'Windows 10', 'Mais leve em PCs antigos. Sem suporte de segurança da Microsoft desde outubro de 2025.')];
-    } else if (W.step === 1) {
-      const user = h('input', { type: 'text', value: W.user, maxLength: 20, oninput: (e) => { W.user = e.target.value; } });
-      const kb = h('select', { onchange: (e) => { W.keyboard = e.target.value; } }, h('option', { value: 'abnt2', selected: W.keyboard === 'abnt2' }, 'Português (ABNT2)'), h('option', { value: 'us-intl', selected: W.keyboard === 'us-intl' }, 'EUA Internacional'));
-      content = [head('lock', 'Conta e idioma', 'Respostas que o instalador vai preencher sozinho.'),
-        h('div', { class: 'grid g2' }, h('label', { class: 'field' }, 'Nome da conta local', user), h('label', { class: 'field' }, 'Teclado', kb)),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: W.local, onchange: (e) => { W.local = e.target.checked; } }), 'Criar conta local e pular a conta Microsoft'),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: W.privacy, onchange: (e) => { W.privacy = e.target.checked; } }), 'Recusar as opções de coleta de dados da instalação')];
-    } else if (W.step === 2) {
-      content = [head('download', 'Pendrive de instalação', 'Use um pendrive de 8 GB ou mais. Tudo o que estiver nele será apagado pela ferramenta da Microsoft.'),
-        h('div', { class: 'option' }, ibox('windows', 'plain'), h('div', { class: 'grow' }, h('div', { class: 't' }, `Ferramenta de Criação de Mídia do Windows ${W.version}`), h('div', { class: 'muted' }, 'Baixe na página oficial, execute e escolha "Unidade flash USB".')),
-          h('button', { class: 'btn ghost', onclick: () => api.open(URL[W.version]) }, 'Abrir página oficial')),
-        h('p', { class: 'muted' }, 'O Turbo não grava o pendrive nem toca nos seus discos: a ferramenta oficial faz a gravação e você escolhe o disco de destino dentro do instalador.')];
-    } else {
-      content = [head('check', 'Revisão', 'Confira e gere o arquivo de resposta.'),
-        h('dl', { class: 'kv' }, h('dt', null, 'Versão'), h('dd', null, `Windows ${W.version}`), h('dt', null, 'Conta'), h('dd', null, W.local ? `Local: ${W.user}` : 'Conta Microsoft (padrão do instalador)'),
-          h('dt', null, 'Teclado'), h('dd', null, W.keyboard === 'abnt2' ? 'Português (ABNT2)' : 'EUA Internacional'), h('dt', null, 'Coleta de dados'), h('dd', null, W.privacy ? 'Recusada' : 'Padrão')),
-        h('p', { class: 'muted' }, 'Salve o arquivo na raiz do pendrive com o nome autounattend.xml, inicie o PC por ele e escolha o disco. Faça backup antes: a instalação limpa apaga a unidade escolhida. A conta é criada sem senha — defina uma depois.')];
+  const drawWu = () => {
+    if (!wuCache) {
+      return put(wu, h('div', { class: 'card spot' }, h('div', { class: 'kicker' }, 'Fontes verificadas'),
+        h('h2', null, 'Procurar os drivers que faltam'),
+        h('p', null, 'Consulta o catálogo de drivers do Windows Update para este hardware: pacotes dos próprios fabricantes, assinados e distribuídos pela Microsoft. Nada é instalado sem você escolher.'),
+        (() => { const b = h('button', { class: 'btn big', onclick: search }, icon('search'), 'Procurar drivers'); const r = h('div', { class: 'row' }, b); r.style.marginTop = '26px'; return r; })(),
+        h('div', { class: 'orbit' }, ibox('refresh'))));
     }
-    const next = W.step < 3
-      ? h('button', { class: 'btn', onclick: () => { W.step++; draw(); } }, 'Avançar')
-      : h('button', { class: 'btn', onclick: async () => { const r = await api.saveUnattend({ user: W.user.trim(), keyboard: W.keyboard, localAccount: W.local, privacy: W.privacy }); if (r.ok) toast(`Salvo em ${r.path}`); else if (!r.cancelled) toast(r.error, true); } }, 'Gerar autounattend.xml');
-    put(root, h('div', { class: 'card glow' },
-      h('div', { class: 'wizard' }, STEPS.map((s, i) => h('div', { class: i === W.step ? 'on' : i < W.step ? 'done' : '' }, h('i', null, String(i + 1)), s))),
-      h('div', { class: 'stack' }, content,
-        h('div', { class: 'row' }, W.step > 0 && h('button', { class: 'btn ghost', onclick: () => { W.step--; draw(); } }, 'Voltar'), h('span', { class: 'grow' }), next))));
-    root.firstChild.style.padding = '28px 34px';
+    if (wuCache.loading) return put(wu, h('div', { class: 'card' }, loading('Consultando o Windows Update. Isso pode levar de 30 segundos a alguns minutos…')));
+    if (!wuCache.ok) return put(wu, h('div', { class: 'card rowcard' }, ibox('warn', 'warn'), h('div', { class: 'grow' }, h('div', { class: 't' }, 'Não foi possível consultar'), h('div', { class: 'sub' }, wuCache.error)), h('button', { class: 'btn ghost', onclick: search }, 'Tentar de novo')));
+    const ups = wuCache.updates;
+    if (!ups.length) {
+      return put(wu, h('div', { class: 'card rowcard' }, ibox('check', 'ok'),
+        h('div', { class: 'grow' }, h('div', { class: 't' }, 'Nenhum driver pendente no Windows Update'),
+          h('div', { class: 'sub' }, issues ? 'Para os itens marcados abaixo, o driver precisa vir do site do fabricante.' : 'O catálogo da Microsoft não tem nada mais novo para este hardware.')),
+        h('button', { class: 'btn ghost', onclick: search }, 'Procurar de novo')));
+    }
+    const sel = new Set(ups.map((u) => u.id));
+    const btn = h('button', { class: 'btn', disabled: !S.admin, title: S.admin ? '' : 'Requer administrador' });
+    const upd = () => { btn.textContent = `Instalar ${sel.size} driver(s)`; btn.disabled = !S.admin || sel.size === 0; };
+    btn.onclick = async () => {
+      if (!(await confirmBox('Instalar drivers', `Baixar e instalar ${sel.size} driver(s) pelo Windows Update?\n\nUm ponto de restauração é criado antes. A tela pode piscar durante a instalação do driver de vídeo.`, 'Instalar'))) return;
+      let b = busy('Criando ponto de restauração');
+      const rp = await api.restorePoint();
+      b.close();
+      if (!rp.ok && !(await confirmBox('Ponto de restauração falhou', `${rp.error}\n\nContinuar mesmo assim?`))) return;
+      b = busy('Instalando drivers');
+      b.set('Baixando e instalando pelo Windows Update. Não desligue o computador.');
+      const r = await api.driverInstall([...sel]);
+      b.close();
+      if (!r.ok) return toast(r.error, true);
+      const bad = r.results.filter((x) => !x.ok);
+      toast(`${r.results.length - bad.length} de ${r.results.length} instalados.${bad.length ? ` Falhou: ${bad[0].title}` : ''}${r.reboot ? ' Reinicie para concluir.' : ''}`, bad.length > 0);
+      wuCache = null;
+      go('drivers');
+    };
+    put(wu, h('div', { class: 'toolbar' }, ibox('download'), h('div', { class: 'grow' }, h('div', { class: 't' }, `${ups.length} driver(s) disponíveis no Windows Update`),
+      h('div', { class: 'muted small' }, S.admin ? 'Desmarque o que não quiser instalar.' : 'Reinicie como administrador para instalar.')), h('button', { class: 'btn ghost', onclick: search }, 'Procurar de novo'), btn),
+      h('div', { class: 'stack' }, ups.map((u) => h('label', { class: 'card rowcard' },
+        h('input', { type: 'checkbox', checked: true, 'aria-label': u.title, onchange: (e) => { e.target.checked ? sel.add(u.id) : sel.delete(u.id); upd(); } }),
+        h('div', { class: 'grow' }, h('div', { class: 't clip', title: u.title }, u.model || u.title),
+          h('div', { class: 'sub mono clip' }, [u.maker, u.cls, u.date, u.mb ? `${u.mb} MB` : null].filter(Boolean).join(' · '))),
+        u.reboot && h('span', { class: 'tag grey' }, 'pede reinício')))));
+    wu.querySelector('.toolbar').style.padding = '14px 16px';
+    wu.querySelector('.stack').style.gap = '10px';
+    wu.querySelector('.stack').style.marginTop = '12px';
+    upd();
   };
-  draw();
+
+  async function search() {
+    wuCache = { loading: true };
+    drawWu();
+    const r = await api.driverUpdates();
+    wuCache = r;
+    if (S.token === token) drawWu();
+  }
+
+  const sys = d.system;
+  const summary = h('div', { class: 'stat3' }, stat(d.summary.total, 'componentes', ''), stat(d.summary.missing, 'sem driver', d.summary.missing ? 'bad' : 'ok'), stat(d.summary.generic, 'com driver genérico', d.summary.generic ? 'warn' : 'ok'), stat(d.summary.old, 'com driver antigo', d.summary.old ? 'warn' : 'ok'));
+  summary.style.marginTop = '18px';
+  summary.style.paddingTop = '18px';
+  summary.style.borderTop = '1px solid var(--line)';
+  put(root,
+    h('div', { class: 'card glow' }, h('div', { class: 'row' }, ibox('monitor', 'lg'),
+      h('div', { class: 'grow' }, h('div', { class: 'small dim' }, (sys.maker || 'COMPUTADOR').toUpperCase()), h('div', { class: 't' }, sys.model || sys.board || 'Modelo não identificado'),
+        h('div', { class: 'sub muted small' }, sys.supportUrl ? `Chipset, áudio e rede costumam estar na página de suporte da ${sys.supportName}: procure pelo modelo acima.` : `Placa-mãe: ${sys.board || 'não identificada'}`)),
+      sys.supportUrl && h('button', { class: 'btn ghost', onclick: () => api.open(sys.supportUrl) }, `Suporte ${sys.supportName}`)), summary),
+    wu,
+    d.groups.flatMap((g) => [section(DRV_ICON[g.id] || 'chip', `${g.name} · ${g.devices.length}`), h('div', { class: 'grid g2' }, g.devices.map(device))]));
+  wu.style.marginTop = '16px';
+  drawWu();
 }
 
 // ======================= Navegação =======================
@@ -695,8 +717,7 @@ const PAGES = [
   { id: 'backups', name: 'Backups', icon: 'history', sub: 'Tudo o que o Turbo alterou e como voltar atrás', render: pageBackups },
   { sep: 'FERRAMENTAS' },
   { id: 'essenciais', name: 'Apps Essenciais', icon: 'download', sub: 'Instale seus aplicativos essenciais em poucos cliques.', render: pageEssenciais },
-  { id: 'drivers', name: 'Drivers', icon: 'card', sub: 'Confira a versão dos drivers da placa de vídeo e do chipset.', render: pageDrivers },
-  { id: 'formatar', name: 'Formatar Windows', icon: 'windows', sub: 'Prepare uma instalação limpa do Windows com as respostas já preenchidas.', render: pageFormatar },
+  { id: 'drivers', name: 'Drivers', icon: 'card', sub: '', render: pageDrivers },
 ];
 
 function go(id) {

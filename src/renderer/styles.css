@@ -237,3 +237,13 @@ label.check { display: flex; align-items: center; gap: 10px; }
 .modal p { color: var(--muted); line-height: 1.55; white-space: pre-line; }
 .modal .row { justify-content: flex-end; margin-top: 22px; }
 .toolbar + div, .toolbar + .chips + div { margin-top: 18px; }
+.pill.bad { color: var(--bad); border-color: #5a2b2b; background: #220e0e; }
+.dot.bad { background: var(--bad); }
+.num.warn { background: #2a1e08; border-color: #4d3810; }
+.num.bad { background: #2a1010; border-color: #5a2b2b; }
+.stat3 .num { margin-right: 10px; }
+.drv.missing { border-color: #5a2b2b; }
+.drv.generic, .drv.old { border-color: #4d3810; }
+.grid > * { min-width: 0; }
+#page { overflow-x: hidden; }
+.pill.warn b { color: var(--warn); }

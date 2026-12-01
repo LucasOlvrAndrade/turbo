@@ -8,7 +8,7 @@ const tools = require('./core/tools');
 const SMOKE = process.argv.includes('--smoke');
 let win;
 
-const ALLOWED_HOSTS = ['www.nvidia.com', 'www.amd.com', 'www.intel.com.br', 'www.microsoft.com', 'support.microsoft.com'];
+const ALLOWED_HOSTS = ['www.nvidia.com', 'www.amd.com', 'www.intel.com.br', 'pcsupport.lenovo.com', 'www.dell.com', 'support.hp.com', 'www.asus.com', 'www.gigabyte.com', 'br.msi.com', 'www.asrock.com', 'www.acer.com'];
 
 function createWindow() {
   win = new BrowserWindow({
@@ -70,15 +70,8 @@ app.whenReady().then(() => {
   handle('apps:list', () => tools.ESSENTIALS);
   handle('apps:install', (id) => tools.wingetInstall(String(id), (line) => win && win.webContents.send('apps:progress', { id, line })));
   handle('drivers:list', () => tools.drivers());
-
-  handle('unattend:save', async (opts) => {
-    const r = tools.unattend(opts || {});
-    if (!r.ok) return r;
-    const { canceled, filePath } = await dialog.showSaveDialog(win, { title: 'Salvar arquivo de resposta', defaultPath: 'autounattend.xml', filters: [{ name: 'XML', extensions: ['xml'] }] });
-    if (canceled || !filePath) return { ok: false, cancelled: true };
-    await fs.promises.writeFile(filePath, r.content, 'utf8');
-    return { ok: true, path: filePath };
-  });
+  handle('drivers:updates', () => tools.driverUpdates());
+  handle('drivers:install', (ids) => tools.driverInstall(Array.isArray(ids) ? ids.map(String) : []));
 
   handle('open:external', (url) => {
     const u = new URL(String(url));
@@ -109,8 +102,7 @@ async function smoke() {
     out.clean = (await tools.cleanScan()).map((c) => `${c.id}:${Math.round(c.bytes / 1048576)}MB`);
     out.appx = (await tools.appxList()).length;
     const drv = await tools.drivers();
-    out.drivers = drv.error ? drv : { gpus: drv.gpus.length, others: drv.others.length };
-    out.unattend = tools.unattend({ user: 'Jogador', keyboard: 'abnt2', localAccount: true, privacy: true }).ok;
+    out.drivers = drv.error ? drv : { ...drv.summary, groups: drv.groups.map((g) => `${g.id}:${g.devices.length}`), flagged: drv.groups.flatMap((g) => g.devices).filter((d) => d.status !== 'ok').map((d) => `${d.status}: ${d.name}`) };
     if (shotDir) {
       // Fora da área visível: a janela de teste não deve receber cliques do usuário.
       win.setBounds({ x: -4000, y: -4000, width: 1240, height: 800 });

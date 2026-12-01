@@ -319,11 +319,4 @@ const PROFILES = [
 const REC = new Set(PROFILES[1].tweaks);
 for (const t of TWEAKS) t.rec = REC.has(t.id) && t.risk === 'baixo';
 
-const GAMES = [
-  { name: 'Counter-Strike 2', notes: ['NVIDIA Reflex: Ativado + Boost', 'Modo de exibição: Tela inteira', 'V-Sync desligado no jogo e no driver', 'Multicore rendering ligado; limite fps_max um pouco abaixo do que a máquina sustenta'] },
-  { name: 'Valorant', notes: ['Reflex: On + Boost', 'Renderização multithread: Ligada', 'Limitar FPS só em menus e em segundo plano', 'Exige TPM 2.0 e Secure Boot ligados na BIOS (Windows 11)'] },
-  { name: 'Fortnite', notes: ['Modo de renderização: Desempenho', 'Reflex: On + Boost', 'Distância de visão: Épica; resto no mínimo', 'Cache de shaders precisa recompilar após limpar cache/atualizar driver'] },
-  { name: 'Apex Legends', notes: ['Reflex: Ativado + Boost', 'Orçamento de streaming de textura conforme a VRAM', 'V-Sync desligado', 'Limite de FPS abaixo do teto do monitor para manter frame time estável'] },
-];
-
-module.exports = { CATEGORIES, TWEAKS, PROFILES, GAMES };
+module.exports = { CATEGORIES, TWEAKS, PROFILES };

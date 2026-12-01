@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { ps, psJson, q } = require('./ps');
-const { TWEAKS, CATEGORIES, PROFILES, GAMES } = require('./catalog');
+const { TWEAKS, CATEGORIES, PROFILES } = require('./catalog');
 
 const byId = new Map(TWEAKS.map((t) => [t.id, t]));
 
@@ -58,7 +58,6 @@ async function list() {
   return {
     categories: CATEGORIES,
     profiles: PROFILES,
-    games: GAMES,
     tweaks: TWEAKS.map((t) => ({
       id: t.id, cat: t.cat, title: t.title, desc: t.desc, risk: t.risk, rec: Boolean(t.rec),
       admin: t.admin, reboot: Boolean(t.reboot), relog: Boolean(t.relog),

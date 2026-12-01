@@ -193,74 +193,174 @@ function wingetInstall(id, onLine) {
 }
 
 // ---------- drivers ----------
+// Inventário de todos os dispositivos físicos, diagnóstico por dispositivo e busca
+// de drivers no catálogo do Windows Update (fonte oficial, assinada pela Microsoft).
+const VENDORS = { '10DE': 'NVIDIA', '1002': 'AMD', '1022': 'AMD', '8086': 'Intel', '8087': 'Intel', '10EC': 'Realtek', '0BDA': 'Realtek', '14E4': 'Broadcom', '168C': 'Qualcomm Atheros', '17CB': 'Qualcomm', '1969': 'Qualcomm Atheros', '14C3': 'MediaTek', '1B21': 'ASMedia', '144D': 'Samsung', '15B7': 'Western Digital', '1987': 'Phison', '1C5C': 'SK hynix', '1E0F': 'Kioxia', '1D6A': 'Marvell (Aquantia)', '046D': 'Logitech', '1532': 'Razer', '1038': 'SteelSeries', '1B1C': 'Corsair', '0951': 'Kingston (HyperX)' };
+const PROBLEMS = { 1: 'Driver mal configurado', 10: 'O dispositivo não consegue iniciar', 18: 'O driver precisa ser reinstalado', 22: 'Dispositivo desativado', 24: 'Dispositivo ausente ou driver incorreto', 28: 'Driver não instalado', 31: 'O Windows não consegue carregar o driver', 37: 'Falha ao inicializar o driver', 39: 'Driver corrompido ou ausente', 43: 'O dispositivo parou após relatar um erro', 52: 'Assinatura do driver inválida' };
+const DRIVER_GROUPS = [
+  { id: 'video', name: 'Placa de vídeo', cls: ['DISPLAY'] },
+  { id: 'chipset', name: 'Chipset e placa-mãe', cls: ['SYSTEM', 'PROCESSOR', 'FIRMWARE'] },
+  { id: 'audio', name: 'Áudio', cls: ['MEDIA'] },
+  { id: 'rede', name: 'Rede e Wi-Fi', cls: ['NET'] },
+  { id: 'bluetooth', name: 'Bluetooth', cls: ['BLUETOOTH'] },
+  { id: 'disco', name: 'Armazenamento', cls: ['HDC', 'SCSIADAPTER'] },
+  { id: 'usb', name: 'USB', cls: ['USB'] },
+  { id: 'perifericos', name: 'Periféricos e monitor', cls: ['HIDCLASS', 'MOUSE', 'KEYBOARD', 'IMAGE', 'CAMERA', 'BIOMETRIC', 'MONITOR'] },
+  { id: 'outros', name: 'Outros', cls: [] },
+];
+const SKIP_CLS = new Set(['SOFTWARECOMPONENT', 'SOFTWAREDEVICE', 'AUDIOENDPOINT', 'VOLUME', 'DISKDRIVE', 'PRINTQUEUE', 'PRINTER', 'COMPUTER', 'BATTERY', 'CDROM', 'WPD', 'EXTENSION']);
+const GPU_URL = { NVIDIA: 'https://www.nvidia.com/pt-br/drivers/', AMD: 'https://www.amd.com/pt/support/download/drivers.html', Intel: 'https://www.intel.com.br/content/www/br/pt/download-center/home.html' };
+const SUPPORT = [
+  [/lenovo/i, 'Lenovo', 'https://pcsupport.lenovo.com/'],
+  [/dell|alienware/i, 'Dell', 'https://www.dell.com/support/home/pt-br'],
+  [/hewlett|^hp\b/i, 'HP', 'https://support.hp.com/br-pt/drivers'],
+  [/asus/i, 'ASUS', 'https://www.asus.com/br/support/download-center/'],
+  [/gigabyte/i, 'Gigabyte', 'https://www.gigabyte.com/br/Support'],
+  [/micro-star|msi/i, 'MSI', 'https://br.msi.com/support'],
+  [/asrock/i, 'ASRock', 'https://www.asrock.com/support/index.br.asp'],
+  [/acer/i, 'Acer', 'https://www.acer.com/br-pt/support/drivers-and-manuals'],
+];
+
+// Nomes genéricos que o Windows dá a componentes conhecidos quando falta o driver.
+const KNOWN_MISSING = [
+  [/SM Bus|barramento SM/i, 'SYSTEM', 'É o SMBus do chipset. Resolve com o pacote de driver de chipset do fabricante.'],
+  [/PCI Simple Communications|comunica..o PCI simples/i, 'SYSTEM', 'Normalmente é a Intel Management Engine Interface (MEI). Resolve com o driver Intel ME.'],
+  [/PCI Memory Controller|Mem.ria PCI/i, 'SYSTEM', 'Componente do chipset (controle térmico/energia). Resolve com o pacote de driver de chipset.'],
+  [/PCI Data Acquisition|aquisi..o de dados/i, 'SYSTEM', 'Componente do chipset (Intel DPTF ou similar). Resolve com o pacote de chipset.'],
+  [/PCI Encryption|criptografia.*PCI/i, 'SYSTEM', 'Processador de segurança (AMD PSP). Resolve com o driver de chipset AMD.'],
+  [/Network Controller|Controlador de rede/i, 'NET', 'Placa Wi-Fi sem driver.'],
+  [/Ethernet Controller|Controlador Ethernet/i, 'NET', 'Placa de rede cabeada sem driver.'],
+  [/Multimedia Audio|Controlador de .udio/i, 'MEDIA', 'Placa de som sem driver.'],
+  [/Video Controller|Controlador de v.deo/i, 'DISPLAY', 'Placa de vídeo sem driver.'],
+  [/Universal Serial Bus|USB.*Controller|Controlador.*USB/i, 'USB', 'Controlador USB sem driver.'],
+];
+const hwVendor = (hwid) => { const m = /(?:VEN|VID)_([0-9A-F]{4})/i.exec(hwid || ''); return m ? VENDORS[m[1].toUpperCase()] || null : null; };
+const monthsSince = (d) => (d && Number(d.slice(0, 4)) >= 2006 ? Math.floor((Date.now() - new Date(d).getTime()) / 2.628e9) : null);
+
 function nvidiaVersion(v) {
   const d = String(v || '').replace(/\./g, '').slice(-5);
   return d.length === 5 ? `${Number(d.slice(0, 3))}.${d.slice(3)}` : null;
 }
 
+function classify(d) {
+  const ms = /microsoft/i.test(d.vendor || '');
+  const bus = d.id.split('\\')[0];
+  if (SKIP_CLS.has(d.cls)) return null;
+  // Drivers de caixa do Windows que não representam um componente a atualizar.
+  if (ms && ['SYSTEM', 'HIDCLASS', 'MOUSE', 'KEYBOARD', 'PROCESSOR', 'BLUETOOTH', 'FIRMWARE'].includes(d.cls)) return null;
+  if (ms && bus === 'ACPI') return null;
+  if (ms && d.cls === 'USB' && !/host controller|controlador de host|controlador host/i.test(d.name)) return null;
+  if (ms && d.cls === 'NET' && bus !== 'PCI' && bus !== 'USB') return null;
+
+  const months = monthsSince(d.date);
+  const maker = hwVendor(d.hwid) || (ms ? null : d.vendor);
+  const out = { name: d.name, cls: d.cls, vendor: d.vendor, maker, version: d.version, date: d.date, months, hwid: d.hwid, status: 'ok', note: null, url: null };
+  if (d.cls === 'DISPLAY' && maker === 'NVIDIA') out.friendly = nvidiaVersion(d.version);
+
+  const generic = ms && ((d.cls === 'DISPLAY') || (d.cls === 'MEDIA' && /high definition audio/i.test(d.name)) || (d.cls === 'NET' && bus === 'PCI'));
+  if (generic) {
+    out.status = 'generic';
+    out.note = `Usando o driver genérico do Windows${maker ? `; o driver da ${maker} libera todos os recursos` : ''}.`;
+  } else if (ms) {
+    out.note = 'Driver padrão do Windows — é o esperado para este componente.';
+  } else if (months != null && months >= (d.cls === 'DISPLAY' ? 6 : 36)) {
+    out.status = 'old';
+    out.note = d.cls === 'DISPLAY' ? `Driver de vídeo com ${months} meses. Versões novas trazem otimizações para jogos recentes.` : `Driver com ${Math.floor(months / 12)} anos. Vale conferir se há versão mais nova.`;
+  } else if (d.date && months == null) {
+    out.note = 'A data deste driver é simbólica (padrão do fabricante), não indica idade.';
+  }
+  if (d.cls === 'DISPLAY') out.url = GPU_URL[maker] || null;
+  return out;
+}
+
 async function drivers() {
   const r = await psJson(`
 $fmt={ param($d) if($d){ $d.ToString('yyyy-MM-dd') } }
+$cs=Get-CimInstance Win32_ComputerSystem; $p=Get-CimInstance Win32_ComputerSystemProduct; $bb=Get-CimInstance Win32_BaseBoard
 [pscustomobject]@{
-  gpus=@(Get-CimInstance Win32_VideoController | ForEach-Object { [pscustomobject]@{ name=$_.Name; version=$_.DriverVersion; date=(& $fmt $_.DriverDate) } })
-  others=@(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -in 'SYSTEM','NET','MEDIA','HDC','SCSIADAPTER','USB' -and $_.DriverProviderName -and $_.DriverProviderName -notmatch 'Microsoft' -and $_.DeviceName } | Sort-Object DeviceClass,DeviceName -Unique | ForEach-Object { [pscustomobject]@{ name=$_.DeviceName; cls=$_.DeviceClass; vendor=$_.DriverProviderName; version=$_.DriverVersion; date=(& $fmt $_.DriverDate) } })
-} | ConvertTo-Json -Compress -Depth 4`, { timeout: 120000 });
+  maker=$cs.Manufacturer; model=$cs.Model; family=$p.Version; board=("$($bb.Manufacturer) $($bb.Product)").Trim()
+  drivers=@(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.DeviceID -match '^(PCI|USB|HDAUDIO|ACPI|DISPLAY|UEFI|INTELAUDIO|BTH|SD|HID)\\\\' } | ForEach-Object { [pscustomobject]@{ id=$_.DeviceID; name=$_.DeviceName; cls=$_.DeviceClass; vendor=$_.DriverProviderName; version=$_.DriverVersion; date=(& $fmt $_.DriverDate); hwid=$_.HardWareID } })
+  problems=@(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' | ForEach-Object { [pscustomobject]@{ id=$_.DeviceID; name=$_.Name; cls=$_.PNPClass; code=$_.ConfigManagerErrorCode; hwid=$(if($_.HardwareID){ $_.HardwareID[0] }) } })
+} | ConvertTo-Json -Compress -Depth 4`, { timeout: 180000 });
   if (!r.data) return { error: r.stderr || 'Falha ao listar drivers' };
-  const age = (d) => (d ? Math.floor((Date.now() - new Date(d).getTime()) / 2.628e9) : null);
-  const gpus = arr(r.data.gpus).map((g) => {
-    const n = g.name || '';
-    const vendor = /nvidia|geforce|rtx|gtx/i.test(n) ? 'nvidia' : /amd|radeon/i.test(n) ? 'amd' : /intel|arc/i.test(n) ? 'intel' : null;
-    return {
-      ...g, vendor, months: age(g.date),
-      friendly: vendor === 'nvidia' ? nvidiaVersion(g.version) : null,
-      url: { nvidia: 'https://www.nvidia.com/pt-br/drivers/', amd: 'https://www.amd.com/pt/support/download/drivers.html', intel: 'https://www.intel.com.br/content/www/br/pt/download-center/home.html' }[vendor] || null,
-    };
-  });
-  const CLS = { SYSTEM: 'Chipset', NET: 'Rede', MEDIA: 'Áudio', HDC: 'Armazenamento', SCSIADAPTER: 'Armazenamento', USB: 'USB' };
-  const others = arr(r.data.others).map((o) => ({ ...o, cls: CLS[o.cls] || o.cls, months: age(o.date) }));
-  return { gpus, others };
+
+  const problems = new Map(arr(r.data.problems).map((p) => [p.id, p]));
+  const seen = new Set();
+  const devices = [];
+  const str = (v) => (typeof v === 'string' && v ? v : null);
+  for (const raw of arr(r.data.drivers)) {
+    const d = { ...raw, id: String(raw.id), name: String(raw.name), date: str(raw.date), hwid: str(raw.hwid), vendor: str(raw.vendor), version: str(raw.version) };
+    const prob = problems.get(d.id);
+    problems.delete(d.id);
+    const c = classify({ ...d, cls: String(d.cls || '').toUpperCase() });
+    if (!c && !prob) continue;
+    const item = c || { name: d.name, cls: String(d.cls || '').toUpperCase(), vendor: d.vendor, maker: hwVendor(d.hwid), version: d.version, date: d.date, months: null, hwid: d.hwid, status: 'ok', note: null, url: null };
+    if (prob) Object.assign(item, problemInfo(prob.code));
+    const key = `${item.name}|${item.version}|${item.status}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    devices.push(item);
+  }
+  // Dispositivos com problema que nem têm driver associado (o caso clássico de "driver faltando").
+  for (const p of problems.values()) {
+    if (!/^(PCI|USB|HDAUDIO|ACPI|BTH|HID|SD)\\/i.test(p.id)) continue;
+    const maker = hwVendor(p.hwid);
+    const known = KNOWN_MISSING.find(([re]) => re.test(p.name || ''));
+    const cls = String(p.cls || '').toUpperCase() || (known ? known[1] : /^PCI/i.test(p.id) ? 'SYSTEM' : '');
+    devices.push({ what: known ? known[2] : null, name: p.name || 'Dispositivo desconhecido', cls, vendor: null, maker, version: null, date: null, months: null, hwid: p.hwid, url: null, ...problemInfo(p.code, maker) });
+  }
+
+  const sup = SUPPORT.find(([re]) => re.test(r.data.maker || '') || re.test(r.data.board || ''));
+  const rank = { missing: 0, generic: 1, old: 2, disabled: 3, ok: 4 };
+  const groups = DRIVER_GROUPS.map((g) => ({
+    id: g.id, name: g.name,
+    devices: devices.filter((d) => (g.cls.length ? g.cls.includes(d.cls) : !DRIVER_GROUPS.some((x) => x.cls.includes(d.cls)))).sort((a, b) => rank[a.status] - rank[b.status] || a.name.localeCompare(b.name)),
+  })).filter((g) => g.devices.length);
+  const count = (s) => devices.filter((d) => d.status === s).length;
+  return {
+    system: { maker: r.data.maker, model: /lenovo/i.test(r.data.maker || '') && r.data.family ? `${r.data.family} (${r.data.model})` : r.data.model, board: r.data.board, supportName: sup ? sup[1] : null, supportUrl: sup ? sup[2] : null },
+    summary: { total: devices.length, missing: count('missing'), generic: count('generic'), old: count('old') },
+    groups,
+  };
 }
 
-// ---------- arquivo de resposta para instalação limpa ----------
-const xml = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
-
-function unattend({ user, keyboard, localAccount, privacy }) {
-  if (!/^[A-Za-z0-9 ._-]{1,20}$/.test(user || '')) return { ok: false, error: 'Nome de usuário: até 20 caracteres, sem acentos ou símbolos.' };
-  const kb = keyboard === 'us-intl' ? '0416:00020409' : '0416:00010416';
-  const attrs = 'processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS"';
-  const content = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Gerado pelo Turbo. Copie para a raiz do pendrive de instalação como autounattend.xml.
-     Este arquivo NÃO particiona nem apaga discos: a escolha do disco continua manual. -->
-<unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
-  <settings pass="oobeSystem">
-    <component name="Microsoft-Windows-International-Core" ${attrs}>
-      <InputLocale>${kb}</InputLocale>
-      <SystemLocale>pt-BR</SystemLocale>
-      <UILanguage>pt-BR</UILanguage>
-      <UserLocale>pt-BR</UserLocale>
-    </component>
-    <component name="Microsoft-Windows-Shell-Setup" ${attrs}>
-      <OOBE>
-        <HideEULAPage>true</HideEULAPage>
-        <HideOnlineAccountScreens>${localAccount ? 'true' : 'false'}</HideOnlineAccountScreens>
-        <HideWirelessSetupInOOBE>${localAccount ? 'true' : 'false'}</HideWirelessSetupInOOBE>
-        <ProtectYourPC>${privacy ? 3 : 1}</ProtectYourPC>
-      </OOBE>${localAccount ? `
-      <UserAccounts>
-        <LocalAccounts>
-          <LocalAccount wcm:action="add">
-            <Name>${xml(user)}</Name>
-            <DisplayName>${xml(user)}</DisplayName>
-            <Group>Administrators</Group>
-            <Password><Value></Value><PlainText>true</PlainText></Password>
-          </LocalAccount>
-        </LocalAccounts>
-      </UserAccounts>` : ''}
-    </component>
-  </settings>
-</unattend>
-`;
-  return { ok: true, content };
+function problemInfo(code, maker) {
+  if (code === 22) return { status: 'disabled', note: 'Dispositivo desativado no Gerenciador de Dispositivos (não é falta de driver).' };
+  return { status: 'missing', note: `${PROBLEMS[code] || 'Dispositivo com erro'} (código ${code}).${maker ? ` Fabricante do chip: ${maker}.` : ''}` };
 }
 
-module.exports = { cleanScan, cleanRun, startupList, startupToggle, appxList, appxRemove, ESSENTIALS, wingetInstall, drivers, unattend };
+const WU_QUERY = "IsInstalled=0 and Type='Driver' and IsHidden=0";
+
+async function driverUpdates() {
+  const r = await psJson(`
+$ErrorActionPreference='Stop'
+$s=New-Object -ComObject Microsoft.Update.Session
+$q=$s.CreateUpdateSearcher()
+$res=$q.Search("${WU_QUERY}")
+ConvertTo-Json @($res.Updates | ForEach-Object { [pscustomobject]@{ id=$_.Identity.UpdateID; title=$_.Title; model=$_.DriverModel; maker=$_.DriverManufacturer; cls=$_.DriverClass; date=$(if($_.DriverVerDate){ ([datetime]$_.DriverVerDate).ToString('yyyy-MM-dd') }); mb=[math]::Round([double]$_.MaxDownloadSize/1MB,1); reboot=($_.InstallationBehavior.RebootBehavior -ne 0) } }) -Compress`, { timeout: 300000 });
+  if (!r.ok) return { ok: false, error: /0x8024/i.test(r.stderr) ? 'O Windows Update não respondeu. Verifique a conexão e se o serviço não está bloqueado.' : (r.stderr.split('\n')[0] || 'Falha ao consultar o Windows Update.') };
+  return { ok: true, updates: arr(r.data) };
+}
+
+async function driverInstall(ids) {
+  const valid = ids.filter((i) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(i));
+  if (!valid.length) return { ok: false, error: 'Nenhum driver selecionado.' };
+  const r = await psJson(`
+$ErrorActionPreference='Stop'
+$ids=@(${valid.map(q).join(',')})
+$s=New-Object -ComObject Microsoft.Update.Session
+$res=$s.CreateUpdateSearcher().Search("${WU_QUERY}")
+$c=New-Object -ComObject Microsoft.Update.UpdateColl
+foreach($u in $res.Updates){ if($ids -contains $u.Identity.UpdateID){ if(-not $u.EulaAccepted){ $u.AcceptEula() }; [void]$c.Add($u) } }
+if($c.Count -eq 0){ throw 'Os drivers selecionados não estão mais disponíveis.' }
+$d=$s.CreateUpdateDownloader(); $d.Updates=$c; [void]$d.Download()
+$i=$s.CreateUpdateInstaller(); $i.Updates=$c; $out=$i.Install()
+$list=@(); for($n=0; $n -lt $c.Count; $n++){ $list+=[pscustomobject]@{ title=$c.Item($n).Title; code=$out.GetUpdateResult($n).ResultCode } }
+[pscustomobject]@{ reboot=[bool]$out.RebootRequired; results=$list } | ConvertTo-Json -Compress -Depth 4`, { timeout: 1800000 });
+  if (!r.ok || !r.data) return { ok: false, error: r.stderr.split('\n')[0] || 'Falha na instalação (execute como administrador).' };
+  // ResultCode: 2 = sucesso, 3 = sucesso com avisos.
+  const results = arr(r.data.results).map((x) => ({ title: x.title, ok: x.code === 2 || x.code === 3 }));
+  return { ok: true, reboot: Boolean(r.data.reboot), results };
+}
+
+module.exports = { cleanScan, cleanRun, startupList, startupToggle, appxList, appxRemove, ESSENTIALS, wingetInstall, drivers, driverUpdates, driverInstall };
