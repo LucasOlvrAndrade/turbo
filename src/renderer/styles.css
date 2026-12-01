@@ -260,5 +260,5 @@ label.check { display: flex; align-items: center; gap: 10px; }
 .side-foot input[type=checkbox] { width: 15px; height: 15px; }
 .brand { display: flex; align-items: center; justify-content: center; height: 84px; margin: -4px 0 14px; padding-right: 6px; position: relative; }
 .brand-name { font-size: 44px; line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -1px; color: #fff; text-shadow: 0 2px 0 #000, 3px 3px 0 var(--accent); }
-.brand-turbo { height: 52px; width: auto; margin: 0 0 0 1px; transform: skewX(-8deg); filter: drop-shadow(3px 3px 0 var(--accent)) drop-shadow(0 4px 10px #000a); }
 .brand::after { content: ""; position: absolute; left: 34px; right: 40px; bottom: 6px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-2) 60%, transparent); transform: skewX(-20deg); }
+.brand-turbo { height: 66px; width: auto; margin: -8px 0 0 -4px; filter: drop-shadow(0 0 1px #fff8) drop-shadow(3px 3px 0 var(--accent)) drop-shadow(0 4px 10px #000a); }
