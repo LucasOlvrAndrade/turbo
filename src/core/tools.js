@@ -167,6 +167,7 @@ const ESSENTIALS = [
   { id: 'REALiX.HWiNFO', name: 'HWiNFO', group: 'Monitoramento', desc: 'Sensores detalhados de todo o hardware.' },
   { id: 'CPUID.CPU-Z', name: 'CPU-Z', group: 'Monitoramento', desc: 'Confere CPU, memória e se o XMP/EXPO está ativo.' },
   { id: 'CrystalDewWorld.CrystalDiskInfo', name: 'CrystalDiskInfo', group: 'Monitoramento', desc: 'Saúde e temperatura de SSDs e HDs.' },
+  { id: 'CrystalDewWorld.CrystalDiskMark', name: 'CrystalDiskMark', group: 'Monitoramento', desc: 'Mede a velocidade de leitura e gravação do disco.' },
   { id: 'OBSProject.OBSStudio', name: 'OBS Studio', group: 'Utilitários', desc: 'Gravação e transmissão.' },
   { id: '7zip.7zip', name: '7-Zip', group: 'Utilitários', desc: 'Compactador gratuito.' },
   { id: 'VideoLAN.VLC', name: 'VLC', group: 'Utilitários', desc: 'Player que abre qualquer formato de vídeo.' },
