@@ -36,9 +36,6 @@ svg.ic.fill { fill: currentColor; stroke: none; }
 
 /* ---------- lateral ---------- */
 .side { display: flex; flex-direction: column; padding: 22px 12px 14px; }
-.brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 22px; }
-.brand-mark { width: 10px; height: 26px; background: linear-gradient(180deg, var(--accent-2), var(--accent)); transform: skewX(-16deg); border-radius: 2px; }
-.brand-name { font-size: 24px; font-weight: 900; font-style: italic; letter-spacing: 1px; }
 #nav { display: flex; flex-direction: column; gap: 3px; flex: 1; overflow-y: auto; }
 #nav .sep { margin: 16px 14px 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; color: var(--dim); }
 #nav .sep:first-child { margin-top: 0; }
@@ -259,11 +256,9 @@ label.check { display: flex; align-items: center; gap: 10px; }
 .src { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0 0; }
 .src.newer { border-color: var(--line); }
 .srct { margin-top: 0; font-size: 14px; }
-.brand { position: relative; height: 78px; padding: 0 0 0 8px; margin-bottom: 14px; align-items: center; }
-.brand-turbo { position: absolute; left: 4px; top: 0; width: 94px; height: 78px; opacity: .9; }
-.brand-name { position: relative; margin-left: 52px; font-size: 30px; letter-spacing: 1.5px; text-shadow: 0 2px 10px #000, 0 0 3px #000, 0 0 18px #000; }
 .side-foot label.check { padding: 4px 4px 0; gap: 8px; cursor: pointer; }
 .side-foot input[type=checkbox] { width: 15px; height: 15px; }
-.brand { height: 112px; padding: 0; margin: -6px 0 12px; justify-content: center; }
-.brand-turbo { left: 50%; top: 0; width: 126px; height: 112px; margin-left: -63px; opacity: .92; filter: drop-shadow(0 6px 14px #000a); }
-.brand-name { margin: 30px 0 0; font-size: 40px; letter-spacing: 3px; color: #fff; -webkit-text-stroke: 1.2px #0a0a0b; paint-order: stroke fill; text-shadow: 0 3px 0 #0a0a0b, 0 0 14px #000, 0 0 26px #000, 3px 4px 0 var(--accent); }
+.brand { display: flex; align-items: center; justify-content: center; height: 84px; margin: -4px 0 14px; padding-right: 6px; position: relative; }
+.brand-name { font-size: 44px; line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -1px; color: #fff; text-shadow: 0 2px 0 #000, 3px 3px 0 var(--accent); }
+.brand-turbo { height: 52px; width: auto; margin: 0 0 0 1px; transform: skewX(-8deg); filter: drop-shadow(3px 3px 0 var(--accent)) drop-shadow(0 4px 10px #000a); }
+.brand::after { content: ""; position: absolute; left: 34px; right: 40px; bottom: 6px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-2) 60%, transparent); transform: skewX(-20deg); }
