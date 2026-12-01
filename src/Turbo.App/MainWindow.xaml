@@ -44,6 +44,10 @@
             <views:BackupsView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:SistemaViewModel}">
+            <views:SistemaView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
             <Border Style="{StaticResource CardBorder}" Padding="44" VerticalAlignment="Top">
                 <StackPanel HorizontalAlignment="Center">

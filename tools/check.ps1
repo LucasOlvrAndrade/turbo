@@ -14,8 +14,9 @@ if (-not $NoTest) {
 }
 $exe = Join-Path $root 'src\Turbo.App\bin\Debug\net10.0-windows\Turbo.exe'
 New-Item -ItemType Directory -Force (Join-Path $root '.shots') | Out-Null
-foreach ($pg in $Pages) {
-    $shot = Join-Path $root ".shots\$pg.png"
+foreach ($pg in ($Pages -join ',' -split ',' | Where-Object { $_ })) {
+    # "sistema:apps" vira o arquivo sistema-apps.png
+    $shot = Join-Path $root ".shots\$($pg -replace ':', '-').png"
     Remove-Item $shot -ErrorAction SilentlyContinue
     $p = Start-Process -FilePath $exe -ArgumentList '--page', $pg, '--shot', $shot, '--wait', $Wait -PassThru
     if (-not $p.WaitForExit(90000)) { $p.Kill(); "$pg TRAVOU" } else { "$pg exit=$($p.ExitCode) captura=$(Test-Path $shot)" }

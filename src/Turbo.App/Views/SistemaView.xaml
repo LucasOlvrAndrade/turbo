@@ -1,0 +1,181 @@
+<UserControl x:Class="Turbo.App.Views.SistemaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <DataTemplate x:Key="AppRow">
+            <Border Style="{StaticResource RowCard}" Margin="0,0,16,12">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource Avatar}"><TextBlock Text="{Binding Initial}" FontWeight="ExtraBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
+                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Margin="0,0,10,0" Visibility="{Binding Suggested, Converter={StaticResource BoolVis}}"><TextBlock Text="DISPENSÁVEL"/></Border>
+                    <Border DockPanel.Dock="Right" Style="{StaticResource TagGrey}" Margin="0,0,10,0" Visibility="{Binding HasCaution, Converter={StaticResource BoolVis}}"><TextBlock Text="CUIDADO" Foreground="{StaticResource WarnBrush}"/></Border>
+                    <StackPanel Margin="14,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12" FontFamily="{StaticResource Mono}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="TwoColumns"><UniformGrid Columns="2"/></ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- abas -->
+        <Border Style="{StaticResource CardBorder}" Padding="5" CornerRadius="12" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Style="{StaticResource Tab}" GroupName="systab" IsChecked="{Binding IsLimpeza, Mode=OneWay}" Command="{Binding SelectTabCommand}" CommandParameter="limpeza">
+                    <StackPanel Orientation="Horizontal"><c:Icon Data="{x:Static c:Icons.Broom}" Margin="0,0,9,0"/><TextBlock Text="Limpeza"/></StackPanel>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Tab}" GroupName="systab" IsChecked="{Binding IsInicializacao, Mode=OneWay}" Command="{Binding SelectTabCommand}" CommandParameter="inicializacao" Margin="4,0">
+                    <StackPanel Orientation="Horizontal"><c:Icon Data="{x:Static c:Icons.Rocket}" Margin="0,0,9,0"/><TextBlock Text="Inicialização"/></StackPanel>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Tab}" GroupName="systab" IsChecked="{Binding IsApps, Mode=OneWay}" Command="{Binding SelectTabCommand}" CommandParameter="apps">
+                    <StackPanel Orientation="Horizontal"><c:Icon Data="{x:Static c:Icons.Grid}" Margin="0,0,9,0"/><TextBlock Text="Apps do Windows"/></StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </Border>
+
+        <!-- ================= limpeza ================= -->
+        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsLimpeza, Converter={StaticResource BoolVis}}">
+            <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="22">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Disk}" Foreground="{StaticResource Accent}"/></Border>
+                        <StackPanel Margin="12,0,26,0"><TextBlock Text="{Binding Recoverable}" FontFamily="{StaticResource Mono}" FontSize="16" FontWeight="Bold"/><TextBlock Text="Espaço recuperável" Foreground="{StaticResource Muted}" FontSize="12.5"/></StackPanel>
+                        <Border Width="1" Background="{StaticResource Line}" Margin="0,2,24,2"/>
+                        <Border Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Files}" Foreground="{StaticResource Accent}"/></Border>
+                        <StackPanel Margin="12,0,26,0"><TextBlock Text="{Binding FilesFound}" FontFamily="{StaticResource Mono}" FontSize="16" FontWeight="Bold"/><TextBlock Text="Arquivos encontrados" Foreground="{StaticResource Muted}" FontSize="12.5"/></StackPanel>
+                        <Border Width="1" Background="{StaticResource Line}" Margin="0,2,24,2"/>
+                        <Border Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Clock}" Foreground="{StaticResource Accent}"/></Border>
+                        <StackPanel Margin="12,0,0,0"><TextBlock Text="{Binding LastClean}" FontFamily="{StaticResource Mono}" FontSize="16" FontWeight="Bold"/><TextBlock Text="Última limpeza" Foreground="{StaticResource Muted}" FontSize="12.5"/></StackPanel>
+                    </StackPanel>
+                    <Border Height="1" Background="{StaticResource Line}" Margin="0,20"/>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Left" Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Broom}" Foreground="{StaticResource Accent}"/></Border>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding CleanLabel}" Command="{Binding CleanCommand}" MinWidth="170" Height="40"/>
+                        <!-- limpeza automática pelo Agendador de Tarefas -->
+                        <Border DockPanel.Dock="Right" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,12,0" VerticalAlignment="Center" ToolTip="Limpeza automática às 12:00. Exige administrador para criar a tarefa.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Repetir:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,6,0"/>
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="sched" Content="Nunca" Command="{Binding SetScheduleCommand}" CommandParameter="off">
+                                    <RadioButton.IsChecked><Binding Path="Schedule" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="off"/></RadioButton.IsChecked>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="sched" Content="A cada dia" Command="{Binding SetScheduleCommand}" CommandParameter="daily">
+                                    <RadioButton.IsChecked><Binding Path="Schedule" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="daily"/></RadioButton.IsChecked>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="sched" Content="A cada semana" Command="{Binding SetScheduleCommand}" CommandParameter="weekly">
+                                    <RadioButton.IsChecked><Binding Path="Schedule" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="weekly"/></RadioButton.IsChecked>
+                                </RadioButton>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Margin="12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SelectionTitle}" FontSize="15" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding SelectionHint}" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Medindo o que pode ser removido…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,40" Visibility="{Binding CleanLoading, Converter={StaticResource BoolVis}}"/>
+
+            <ItemsControl ItemsSource="{Binding CleanItems}" Margin="0,16,-16,0" Focusable="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,16,16" MinHeight="218">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top">
+                                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Top" AutomationProperties.Name="{Binding Label}"/>
+                                    <Border Style="{StaticResource Avatar}" HorizontalAlignment="Left"><c:Icon Data="{Binding Icon}" Foreground="{StaticResource Muted}"/></Border>
+                                </DockPanel>
+                                <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                    <c:Icon DockPanel.Dock="Right" Data="{x:Static c:Icons.Warn}" Filled="True" Foreground="{StaticResource WarnBrush}" ToolTip="Não pode ser desfeito" IsHitTestVisible="True" Visibility="{Binding Danger, Converter={StaticResource BoolVis}}"/>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource TagGrey}" Visibility="{Binding Locked, Converter={StaticResource BoolVis}}" ToolTip="Exige administrador"><TextBlock Text="ADMIN"/></Border>
+                                    <Border Background="{StaticResource Card2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="9,3" HorizontalAlignment="Left">
+                                        <TextBlock Text="{Binding Size}" FontFamily="{StaticResource Mono}" FontWeight="Bold" FontSize="12.5"/>
+                                    </Border>
+                                </DockPanel>
+                                <StackPanel Margin="0,12,0,0">
+                                    <TextBlock Text="{Binding Label}" FontSize="15.5" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Hint}" Style="{StaticResource MutedText}" FontSize="13" LineHeight="19" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- ================= inicialização ================= -->
+        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsInicializacao, Converter={StaticResource BoolVis}}">
+            <DockPanel Margin="0,0,0,16">
+                <Border DockPanel.Dock="Right" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="4">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="ssort" Content="Estado" Command="{Binding SortStartupCommand}" CommandParameter="estado">
+                            <RadioButton.IsChecked><Binding Path="StartupSort" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="estado"/></RadioButton.IsChecked>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="ssort" Content="Nome" Command="{Binding SortStartupCommand}" CommandParameter="nome">
+                            <RadioButton.IsChecked><Binding Path="StartupSort" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="nome"/></RadioButton.IsChecked>
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
+                <TextBlock DockPanel.Dock="Right" Text="Ordenar por" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <c:Icon Data="{x:Static c:Icons.Warn}" Foreground="{StaticResource WarnBrush}" Margin="0,0,10,0"/>
+                    <TextBlock Text="{Binding StartupHeadline}" FontSize="15" FontWeight="Bold"/>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock Text="Listando programas de inicialização…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,40" Visibility="{Binding StartupLoading, Converter={StaticResource BoolVis}}"/>
+            <ItemsControl ItemsSource="{Binding StartupItems}" ItemsPanel="{StaticResource TwoColumns}" Margin="0,0,-16,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="Row" Style="{StaticResource RowCard}" Margin="0,0,16,12" ToolTip="{Binding Command}">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Left" Width="38" Height="38">
+                                    <Border Style="{StaticResource Avatar}"><TextBlock Text="{Binding Initial}" FontWeight="ExtraBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border Style="{StaticResource Avatar}" Visibility="{Binding HasIcon, Converter={StaticResource BoolVis}}"><Image Source="{Binding Icon}" Width="24" Height="24"/></Border>
+                                </Grid>
+                                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" IsEnabled="{Binding CanToggle}" AutomationProperties.Name="{Binding Name}" VerticalAlignment="Center"/>
+                                <StackPanel Margin="14,0" VerticalAlignment="Center">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource TagGrey}" Margin="8,0,0,0" Visibility="{Binding IsUpdater, Converter={StaticResource BoolVis}}"><TextBlock Text="Atualizador"/></Border>
+                                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                        <TextBlock x:Name="State" Text="{Binding StateText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                                        <TextBlock FontSize="13" Foreground="{StaticResource Muted}" Visibility="{Binding HasPublisher, Converter={StaticResource BoolVis}}"><Run Text="  ·  "/><Run Text="{Binding Publisher, Mode=OneWay}"/></TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Enabled}" Value="True"><Setter TargetName="State" Property="Foreground" Value="{StaticResource Accent2}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Enabled}" Value="False"><Setter TargetName="Row" Property="Opacity" Value="0.62"/></DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- ================= apps do Windows ================= -->
+        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsApps, Converter={StaticResource BoolVis}}">
+            <Border Style="{StaticResource CardBorder}" Padding="16,12">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="Remover selecionados" Command="{Binding RemoveAppsCommand}" IsEnabled="{Binding CanRemove}"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Marcar dispensáveis" Command="{Binding MarkSuggestedCommand}" IsEnabled="{Binding HasSuggested}" Margin="0,0,10,0"/>
+                    <TextBlock Text="{Binding AppsInfo}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+            <TextBlock Text="Listando aplicativos instalados…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,40" Visibility="{Binding AppsLoading, Converter={StaticResource BoolVis}}"/>
+            <StackPanel Visibility="{Binding HasSuggested, Converter={StaticResource BoolVis}}">
+                <c:Section Title="PRÉ-INSTALADOS DISPENSÁVEIS" IconData="{x:Static c:Icons.Broom}"/>
+                <ItemsControl ItemsSource="{Binding SuggestedApps}" ItemTemplate="{StaticResource AppRow}" ItemsPanel="{StaticResource TwoColumns}" Margin="0,0,-16,0" Focusable="False"/>
+            </StackPanel>
+            <c:Section Title="OUTROS APLICATIVOS DA STORE" IconData="{x:Static c:Icons.Grid}"/>
+            <ItemsControl ItemsSource="{Binding OtherApps}" ItemTemplate="{StaticResource AppRow}" ItemsPanel="{StaticResource TwoColumns}" Margin="0,0,-16,0" Focusable="False"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

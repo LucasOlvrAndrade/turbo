@@ -47,6 +47,9 @@ public abstract partial class PageViewModel : ObservableObject
     /// <summary>Chamado toda vez que a tela é aberta.</summary>
     public virtual Task OnOpenAsync() => Task.CompletedTask;
 
+    /// <summary>Abre uma subseção da tela (uma aba, por exemplo). Usado pela verificação por captura.</summary>
+    public virtual void OpenSection(string section) { }
+
     /// <summary>Chamado ao sair da tela (para parar temporizadores, por exemplo).</summary>
     public virtual void OnClose() { }
 }

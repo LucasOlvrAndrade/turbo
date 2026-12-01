@@ -12,6 +12,17 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Limpeza agendada: roda sem janela e encerra. Uso: Turbo.exe --clean temp,wu,crash
+        if (ArgValue(e.Args, "--clean") is { } ids)
+        {
+            Turbo.Core.Cleanup.Cleaner.Clean(ids.Split(',', StringSplitOptions.RemoveEmptyEntries));
+            var settings = Turbo.Core.Storage.Settings.Load();
+            settings.LastClean = DateTime.Now;
+            settings.Save();
+            Shutdown(0);
+            return;
+        }
+
         // Argumentos de verificação: --page <id> abre numa tela; --shot <arquivo.png> salva uma captura e fecha.
         var page = ArgValue(e.Args, "--page");
         var shot = ArgValue(e.Args, "--shot");
@@ -28,7 +39,10 @@ public partial class App : Application
             window.ShowActivated = false;
         }
         window.Show();
-        vm.Navigate(page ?? "painel");
+        // "sistema:apps" abre a tela Sistema na aba Apps.
+        var parts = (page ?? "painel").Split(':', 2);
+        vm.Navigate(parts[0]);
+        if (parts.Length == 2) vm.Current?.OpenSection(parts[1]);
 
         if (shot is not null) _ = CaptureAndExitAsync(window, shot, ArgValue(e.Args, "--wait"));
     }

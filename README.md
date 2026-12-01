@@ -43,7 +43,7 @@ design/            imagem original da turbina usada na marca
 | 2 | Painel | Feito (o resumo de BIOS entra na etapa 8) |
 | 3 | Motor de ajustes e Otimizações | Feito |
 | 4 | Backups | Feito |
-| 5 | Sistema: Limpeza (com agendamento), Inicialização, Apps do Windows | A fazer |
+| 5 | Sistema: Limpeza (com agendamento), Inicialização, Apps do Windows | Feito |
 | 6 | Apps Essenciais | A fazer |
 | 7 | Drivers (inventário e busca nos fabricantes) | A fazer |
 | 8 | BIOS passo a passo | A fazer |
