@@ -43,7 +43,7 @@ public class ProgressRing : FrameworkElement
             SetValue(ShownProperty, target);
             return;
         }
-        BeginAnimation(ShownProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(900)) { EasingFunction = Motion.Out });
+        BeginAnimation(ShownProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(600)) { EasingFunction = Motion.Out });
     }
 
     protected override void OnRender(DrawingContext dc)

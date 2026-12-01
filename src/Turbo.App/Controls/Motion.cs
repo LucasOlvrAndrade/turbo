@@ -5,7 +5,7 @@ using System.Windows.Media.Animation;
 namespace Turbo.App.Controls;
 
 /// <summary>
-/// Escala de movimento do app. Micro: 150–200 ms. Revelação: 350–450 ms. Cena do painel: 900 ms.
+/// Escala de movimento do app. Clique: 100–160 ms. Hover, menu e troca de tela: 150–200 ms. Diálogo: 200 ms. Nada de interface passa de 300 ms; só o anel do Painel (600 ms), que anima apenas quando o valor muda.
 /// Só opacidade e transformação são animadas. Entrada sempre desacelerando (ease-out).
 /// </summary>
 public static class Motion
@@ -22,7 +22,7 @@ public static class Motion
     }
 
     /// <summary>Faz o elemento surgir subindo alguns pixels. Usado na troca de tela.</summary>
-    public static void Reveal(FrameworkElement element, double fromY = 20, int ms = 420)
+    public static void Reveal(FrameworkElement element, double fromY = 6, int ms = 180)
     {
         if (!Enabled)
         {

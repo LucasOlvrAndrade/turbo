@@ -39,7 +39,14 @@ public sealed class BusyScope(DialogViewModel dialog, Action close) : IDisposabl
     public void Dispose() => close();
 }
 
-public sealed record ToastViewModel(string Message, bool Bad);
+public sealed partial class ToastViewModel(string message, bool bad) : ObservableObject
+{
+    public string Message { get; } = message;
+    public bool Bad { get; } = bad;
+
+    /// <summary>Verdadeiro durante o desaparecimento, logo antes de sair da lista.</summary>
+    [ObservableProperty] private bool _leaving;
+}
 
 public sealed class ToastList : ObservableCollection<ToastViewModel>
 {
@@ -48,7 +55,17 @@ public sealed class ToastList : ObservableCollection<ToastViewModel>
         var toast = new ToastViewModel(message, bad);
         Add(toast);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(bad ? 7 : 3.5) };
-        timer.Tick += (_, _) => { timer.Stop(); Remove(toast); };
+        timer.Tick += (_, _) =>
+        {
+            if (!toast.Leaving)
+            {
+                toast.Leaving = true;
+                timer.Interval = TimeSpan.FromMilliseconds(150);
+                return;
+            }
+            timer.Stop();
+            Remove(toast);
+        };
         timer.Start();
     }
 }

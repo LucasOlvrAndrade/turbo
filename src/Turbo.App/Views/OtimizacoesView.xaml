@@ -8,7 +8,6 @@
         <!-- cartão de um ajuste -->
         <DataTemplate x:Key="TweakCard">
             <Grid x:Name="CardRoot" Margin="0,0,16,16">
-            <Grid.RenderTransform><TranslateTransform x:Name="Lift"/></Grid.RenderTransform>
             <Border MinHeight="178" Padding="18" CornerRadius="14" BorderThickness="1" BorderBrush="{StaticResource Line}">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -58,7 +57,7 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="{Binding StateText}" FontSize="13">
+                            <TextBlock Text="{Binding StateText}" FontSize="13" FontWeight="SemiBold">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Foreground" Value="{StaticResource Dim}"/>
@@ -81,11 +80,9 @@
                 <Trigger SourceName="CardRoot" Property="IsMouseOver" Value="True">
                     <Trigger.EnterActions><BeginStoryboard><Storyboard>
                         <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
-                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="-3" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><ExponentialEase EasingMode="EaseOut" Exponent="5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                     </Storyboard></BeginStoryboard></Trigger.EnterActions>
                     <Trigger.ExitActions><BeginStoryboard><Storyboard>
                         <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
-                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"/>
                     </Storyboard></BeginStoryboard></Trigger.ExitActions>
                 </Trigger>
             </DataTemplate.Triggers>
@@ -161,8 +158,10 @@
                             </ControlTemplate>
                         </ToggleButton.Template>
                     </ToggleButton>
-                    <Popup IsOpen="{Binding MoreOpen}" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
-                        <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="260">
+                    <Popup IsOpen="{Binding MoreOpen}" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" Opened="OnMoreOpened">
+                        <!-- cresce a partir do botão que o abriu (canto superior esquerdo) -->
+                        <Border x:Name="MoreMenu" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="260" RenderTransformOrigin="0,0">
+                            <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
                             <StackPanel>
                                 <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
                                     <ItemsControl.ItemTemplate>

@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 
 namespace Turbo.App;
 
@@ -16,9 +18,20 @@ public partial class MainWindow : Window
                 {
                     if (p.PropertyName != nameof(ViewModels.MainViewModel.Current)) return;
                     Controls.Motion.Reveal(PageHost);
-                    Controls.Motion.Reveal(PageHeader, fromY: 10, ms: 320);
+                    Controls.Motion.Reveal(PageHeader, fromY: 0, ms: 150);
                 };
         };
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        // Cantos arredondados do Windows 11 (33 = preferência de canto, 2 = arredondado). No Windows 10 é ignorado.
+        var round = 2;
+        _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, sizeof(int));
     }
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

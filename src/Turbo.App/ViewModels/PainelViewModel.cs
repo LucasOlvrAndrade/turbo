@@ -83,7 +83,6 @@ public sealed partial class PainelViewModel : PageViewModel
     {
         Tick();
         _timer.Start();
-        TweaksRatio = 0; // o anel preenche de novo a cada visita ao Painel
         _ = LoadTweaksAsync();
         try
         {

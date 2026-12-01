@@ -11,7 +11,7 @@
                         <Border Width="26" Height="26" CornerRadius="13" Background="{Binding Soft}">
                             <c:Icon Data="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}"/>
                         </Border>
-                        <TextBlock Text="{Binding Percent}" DockPanel.Dock="Right" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Percent}" DockPanel.Dock="Right" FontWeight="Bold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" MinWidth="38" TextAlignment="Right"/>
                         <TextBlock Text="{Binding Label}" Style="{StaticResource Kicker}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </DockPanel>
                     <Viewbox DockPanel.Dock="Bottom" Stretch="Fill" Height="38" Margin="0,8,0,0">
