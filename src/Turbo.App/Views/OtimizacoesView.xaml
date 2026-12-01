@@ -1,0 +1,193 @@
+<UserControl x:Class="Turbo.App.Views.OtimizacoesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <!-- cartão de um ajuste -->
+        <DataTemplate x:Key="TweakCard">
+            <Border Margin="0,0,16,16" MinHeight="178" Padding="18" CornerRadius="14" BorderThickness="1" BorderBrush="{StaticResource Line}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{StaticResource Card}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Active}" Value="True"><Setter Property="Background" Value="{StaticResource GlowCard}"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <!-- topo: recomendado, categoria, reverter -->
+                    <DockPanel DockPanel.Dock="Top" MinHeight="34">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource RoundButton}" Command="{Binding RevertCommand}" IsEnabled="{Binding CanRevert}"
+                                Visibility="{Binding ShowRevert, Converter={StaticResource BoolVis}}" ToolTip="Reverter" AutomationProperties.Name="Reverter">
+                            <c:Icon Data="{x:Static c:Icons.Undo}" Width="16" Height="16" Foreground="{StaticResource Bad}"/>
+                        </Button>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <c:Icon Data="{x:Static c:Icons.Star}" Filled="True" Foreground="{StaticResource Amber}" Margin="0,0,8,0" ToolTip="Recomendado"
+                                    Visibility="{Binding Recommended, Converter={StaticResource BoolVis}}" IsHitTestVisible="True"/>
+                            <Border Style="{StaticResource Tag}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Data="{Binding CategoryIcon}" Width="12" Height="12" Foreground="{StaticResource Accent2}" Margin="0,0,5,0"/>
+                                    <TextBlock Text="{Binding CategoryName}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- rodapé: aviso, estado, ação -->
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Ativar" Command="{Binding ApplyCommand}"
+                                Visibility="{Binding CanApply, Converter={StaticResource BoolVis}}"/>
+                        <Border DockPanel.Dock="Right" Style="{StaticResource TagGrey}" ToolTip="{Binding LockTip}" Visibility="{Binding Locked, Converter={StaticResource BoolVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{x:Static c:Icons.Lock}" Width="12" Height="12" Foreground="{StaticResource Muted}" Margin="0,0,5,0"/>
+                                <TextBlock Text="{Binding LockText}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <c:Icon Data="{x:Static c:Icons.Warn}" Filled="True" Foreground="{StaticResource WarnBrush}" Margin="0,0,8,0" ToolTip="{Binding WarnTip}"
+                                    Visibility="{Binding ShowWarn, Converter={StaticResource BoolVis}}" IsHitTestVisible="True"/>
+                            <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource Dim}"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Active}" Value="True"><Setter Property="Fill" Value="{StaticResource Ok}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding StateText}" FontSize="13">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource Dim}"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Active}" Value="True"><Setter Property="Foreground" Value="{StaticResource Ok}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel Margin="0,10,0,0">
+                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" LineHeight="21"/>
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource MutedText}" Margin="0,8,0,0" MaxHeight="40" LineHeight="20" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}" ToolTipService.ShowDuration="60000"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TweakGroup">
+            <StackPanel>
+                <DockPanel Margin="0,10,16,12">
+                    <Border DockPanel.Dock="Left" Style="{StaticResource IconBox}" Width="26" Height="26" CornerRadius="8">
+                        <c:Icon Data="{Binding Icon}" Width="14" Height="14" Foreground="{StaticResource Accent}"/>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" FontSize="13" FontWeight="ExtraBold" Margin="10,0,12,0" VerticalAlignment="Center"/>
+                    <Border Height="1" Background="{StaticResource Line}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource TweakCard}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- barra de ferramentas -->
+        <Border Style="{StaticResource CardBorder}" Padding="10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding ActivateRecommendedCommand}" Height="44">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Data="{x:Static c:Icons.Star}" Filled="True" Foreground="White" Width="16" Height="16" Margin="0,0,8,0"/>
+                        <TextBlock Text="Ativar Recomendadas"/>
+                    </StackPanel>
+                </Button>
+
+                <Border DockPanel.Dock="Left" Width="320" Height="44" CornerRadius="10" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="12,0">
+                    <DockPanel>
+                        <c:Icon DockPanel.Dock="Left" Data="{x:Static c:Icons.Search}" Foreground="{StaticResource Muted}" Margin="0,0,10,0"/>
+                        <Grid>
+                            <TextBlock Text="Buscar ajuste..." Foreground="{StaticResource Dim}" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBox Style="{StaticResource BareTextBox}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Buscar ajuste"/>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Command="{Binding ToggleFilterCommand}" Height="44" Margin="10,0,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Data="{x:Static c:Icons.Filter}" Width="16" Height="16" Margin="0,0,8,0"/>
+                        <TextBlock Text="Filtrar"/>
+                    </StackPanel>
+                </Button>
+
+                <Grid DockPanel.Dock="Left" Margin="10,0,0,0" HorizontalAlignment="Left">
+                    <ToggleButton x:Name="MoreButton" IsChecked="{Binding MoreOpen}" Height="44" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                        <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                                <Border x:Name="B" Background="{StaticResource Card2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Mais opções" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                                        <Path Data="M0 0L4 4L8 0" Stroke="{StaticResource Muted}" StrokeThickness="1.5" Margin="10,2,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#202024"/></Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                    </ToggleButton>
+                    <Popup IsOpen="{Binding MoreOpen}" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
+                        <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="260">
+                            <StackPanel>
+                                <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource MenuRow}" Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                <StackPanel>
+                                                    <TextBlock><Run Text="Aplicar perfil "/><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Bold"/></TextBlock>
+                                                    <TextBlock Text="{Binding Tag}" Foreground="{StaticResource Muted}" FontSize="12"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border Height="1" Background="{StaticResource Line}" Margin="6,4"/>
+                                <Button Style="{StaticResource MenuRow}" Command="{Binding RevertAllCommand}">
+                                    <TextBlock Text="Reverter tudo" Foreground="{StaticResource Bad}"/>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+                <Grid/>
+            </DockPanel>
+        </Border>
+
+        <!-- filtros por categoria -->
+        <ItemsControl ItemsSource="{Binding Chips}" Margin="0,12,0,0" Focusable="False" Visibility="{Binding ShowFilter, Converter={StaticResource BoolVis}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <RadioButton Style="{StaticResource Chip}" GroupName="cat" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                 Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="Lendo o estado atual do Windows…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,44" Visibility="{Binding Loading, Converter={StaticResource BoolVis}}"/>
+        <TextBlock Text="Nenhum ajuste encontrado." Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,44" Visibility="{Binding Empty, Converter={StaticResource BoolVis}}"/>
+
+        <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource TweakGroup}" Margin="0,12,-16,0" Focusable="False"/>
+    </StackPanel>
+</UserControl>

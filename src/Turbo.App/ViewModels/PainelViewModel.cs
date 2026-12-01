@@ -46,7 +46,8 @@ public sealed partial class PainelViewModel : PageViewModel
         return b;
     }
 
-    private readonly Action<string> _navigate;
+    private readonly IUi _ui;
+    private readonly Turbo.Core.Tweaks.TweakEngine _engine;
     private readonly SystemMetrics _metrics = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1.5) };
 
@@ -63,9 +64,15 @@ public sealed partial class PainelViewModel : PageViewModel
 
     public override bool ShowHeader => false;
 
-    public PainelViewModel(Action<string> navigate)
+    [ObservableProperty] private string _tweaksTotal = "–";
+    [ObservableProperty] private string _tweaksActive = "–";
+    [ObservableProperty] private string _tweaksPercent = "–";
+    [ObservableProperty] private DoubleCollection _ringDash = [0, 100];
+
+    public PainelViewModel(IUi ui, Turbo.Core.Tweaks.TweakEngine engine)
     {
-        _navigate = navigate;
+        _ui = ui;
+        _engine = engine;
         Title = "Painel";
         Icon = Icons.Home;
         Metrics = [Cpu, Gpu, Ram, Disk];
@@ -76,6 +83,7 @@ public sealed partial class PainelViewModel : PageViewModel
     {
         Tick();
         _timer.Start();
+        _ = LoadTweaksAsync();
         try
         {
             var i = await SystemInfoReader.GetAsync();
@@ -101,6 +109,18 @@ public sealed partial class PainelViewModel : PageViewModel
 
     public override void OnClose() => _timer.Stop();
 
+    private async Task LoadTweaksAsync()
+    {
+        var status = await Task.Run(_engine.GetStatus);
+        var active = status.Count(s => s.Active);
+        var pct = status.Count == 0 ? 0 : (double)active / status.Count;
+        TweaksTotal = status.Count.ToString();
+        TweaksActive = active.ToString();
+        TweaksPercent = $"{Math.Round(pct * 100)}%";
+        // O anel tem 112 px com traço de 7: o perímetro vale 47,12 traços.
+        RingDash = [47.12 * pct, 100];
+    }
+
     private void Tick()
     {
         var s = _metrics.Read();
@@ -112,8 +132,8 @@ public sealed partial class PainelViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void OpenTweaks() => _navigate("otimizacoes");
+    private void OpenTweaks() => _ui.Navigate("otimizacoes");
 
     [RelayCommand]
-    private void OpenBios() => _navigate("bios");
+    private void OpenBios() => _ui.Navigate("bios");
 }

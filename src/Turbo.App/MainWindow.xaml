@@ -32,6 +32,10 @@
             </RadioButton>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:OtimizacoesViewModel}">
+            <views:OtimizacoesView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:PainelViewModel}">
             <views:PainelView/>
         </DataTemplate>
@@ -97,7 +101,16 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
+                        <Border Grid.Column="2" Background="{StaticResource OkSoft}" BorderBrush="{StaticResource OkLine}" BorderThickness="1" CornerRadius="14" Padding="13,5" VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers><DataTrigger Binding="{Binding Current.Badge}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding Current.Badge}" Foreground="{StaticResource Ok}" FontSize="13"/>
+                        </Border>
                         <Border Style="{StaticResource IconBoxLarge}">
                             <c:Icon Data="{Binding Current.Icon}" Width="24" Height="24" Foreground="{StaticResource Accent}"/>
                         </Border>
@@ -111,6 +124,65 @@
                         <ContentControl Content="{Binding Current}" Focusable="False" Margin="0,0,10,0"/>
                     </ScrollViewer>
                 </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- avisos rápidos -->
+        <ItemsControl Grid.ColumnSpan="2" ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="20" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="{StaticResource Card2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Margin="0,8,0,0" MaxWidth="420">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="3" CornerRadius="2" Margin="0,8">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{StaticResource Accent}"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Bad}" Value="True"><Setter Property="Background" Value="{StaticResource Bad}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="12,11,15,11"/>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- confirmação e progresso -->
+        <Grid Grid.ColumnSpan="2" Background="#B0000000">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers><DataTrigger Binding="{Binding Dialog}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Border Style="{StaticResource CardBorder}" Padding="24" Width="470" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="16" DataContext="{Binding Dialog}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Text}" Style="{StaticResource MutedText}" Margin="0,8,0,0" LineHeight="21"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Button Style="{StaticResource GhostButton}" Content="Cancelar" Command="{Binding CancelCommand}" IsCancel="True" Margin="0,0,10,0"/>
+                        <Button Content="{Binding OkLabel}" Command="{Binding OkCommand}" IsDefault="True">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                    <Style.Triggers><DataTrigger Binding="{Binding Danger}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="{Binding OkLabel}" Command="{Binding OkCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource DangerButton}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Danger}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
             </Border>
         </Grid>
     </Grid>

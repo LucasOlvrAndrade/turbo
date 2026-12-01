@@ -35,6 +35,10 @@ public abstract partial class PageViewModel : ObservableObject
     [ObservableProperty]
     private string _subtitle = "";
 
+    /// <summary>Texto do selo à direita do cabeçalho (contagens, estado).</summary>
+    [ObservableProperty]
+    private string? _badge;
+
     public Geometry? Icon { get; protected init; }
 
     /// <summary>O Painel desenha o próprio topo; as outras telas usam o cabeçalho padrão.</summary>
