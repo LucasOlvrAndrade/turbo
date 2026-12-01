@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:Turbo.App.Controls"
         xmlns:vm="clr-namespace:Turbo.App.ViewModels"
+        xmlns:views="clr-namespace:Turbo.App.Views"
         Title="Turbo" Width="1240" Height="800" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
@@ -29,6 +30,10 @@
                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
                 </StackPanel>
             </RadioButton>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:PainelViewModel}">
+            <views:PainelView/>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">

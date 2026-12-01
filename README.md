@@ -40,7 +40,7 @@ design/            imagem original da turbina usada na marca
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1 | Estrutura, tema e navegação | Feito |
-| 2 | Painel | A fazer |
+| 2 | Painel | Feito (status de otimização e de BIOS entram nas etapas 3 e 8) |
 | 3 | Motor de ajustes e Otimizações | A fazer |
 | 4 | Backups | A fazer |
 | 5 | Sistema: Limpeza (com agendamento), Inicialização, Apps do Windows | A fazer |

@@ -1,0 +1,94 @@
+<UserControl x:Class="Turbo.App.Views.PainelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <!-- cartão de um medidor -->
+        <DataTemplate x:Key="MetricCard">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,16,0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <Border Width="26" Height="26" CornerRadius="13" Background="{Binding Soft}">
+                            <c:Icon Data="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}"/>
+                        </Border>
+                        <TextBlock Text="{Binding Percent}" DockPanel.Dock="Right" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Label}" Style="{StaticResource Kicker}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Viewbox DockPanel.Dock="Bottom" Stretch="Fill" Height="38" Margin="0,8,0,0">
+                        <Canvas Width="100" Height="40">
+                            <Polyline Points="{Binding Points}" Stroke="{Binding Color}" StrokeThickness="1.3" StrokeLineJoin="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                    <DockPanel Margin="0,10,0,0" MinHeight="40" VerticalAlignment="Top">
+                        <Border DockPanel.Dock="Right" Background="{Binding Soft}" CornerRadius="10" Padding="8,2" VerticalAlignment="Top" Margin="8,0,0,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Tag}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding Tag}" Foreground="{Binding Color}" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- chamada principal -->
+        <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="28,24">
+            <DockPanel>
+                <Border Style="{StaticResource IconBoxLarge}" DockPanel.Dock="Left">
+                    <c:Icon Data="{x:Static c:Icons.Bolt}" Width="24" Height="24" Foreground="{StaticResource Accent}"/>
+                </Border>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Padding="26,14" FontSize="16" Command="{Binding OpenTweaksCommand}" Content="Abrir Ajustes" VerticalAlignment="Center"/>
+                <StackPanel Margin="18,0" VerticalAlignment="Center">
+                    <TextBlock Text="Turbine seu PC" FontSize="21" FontWeight="Bold"/>
+                    <TextBlock Text="Aplique os ajustes recomendados e reverta quando quiser." Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- medidores -->
+        <ItemsControl ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource MetricCard}" Margin="0,16,-16,0" Focusable="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+
+        <!-- status: preenchidos pelas etapas 3 e 8 -->
+        <UniformGrid Rows="1" Margin="0,16,-16,0">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,16,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Refresh}" Foreground="{StaticResource Accent}"/></Border>
+                        <TextBlock Text="STATUS DE OTIMIZAÇÃO" Style="{StaticResource Kicker}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Disponível quando o motor de ajustes entrar (etapa 3)." Style="{StaticResource MutedText}" Margin="0,22,0,10"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,16,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Chip}" Foreground="{StaticResource Accent}"/></Border>
+                        <TextBlock Text="ANÁLISE DE BIOS" Style="{StaticResource Kicker}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Disponível quando a análise de BIOS entrar (etapa 8)." Style="{StaticResource MutedText}" Margin="0,22,0,10"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- dados do sistema -->
+        <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <UniformGrid Rows="1">
+                <StackPanel><TextBlock Text="SISTEMA OPERACIONAL" Style="{StaticResource Kicker}"/><TextBlock Text="{Binding Os}" FontSize="16" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+                <StackPanel><TextBlock Text="VERSÃO" Style="{StaticResource Kicker}"/><TextBlock Text="{Binding Version}" FontSize="16" Margin="0,6,0,0"/></StackPanel>
+                <StackPanel><TextBlock Text="TEMPO LIGADO" Style="{StaticResource Kicker}"/><TextBlock Text="{Binding Uptime}" FontSize="16" Margin="0,6,0,0"/></StackPanel>
+                <StackPanel><TextBlock Text="MODELO DO DISCO" Style="{StaticResource Kicker}"/><TextBlock Text="{Binding DiskModel}" FontSize="16" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding DiskModel}"/></StackPanel>
+            </UniformGrid>
+        </Border>
+    </StackPanel>
+</UserControl>

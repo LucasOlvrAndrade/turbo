@@ -23,7 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
             new PlaceholderPageViewModel(title, subtitle, icon, stage);
 
         Entries.Add(new NavHeader("GERAL"));
-        Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => Soon("Painel", "Uso em tempo real e resumo do computador", Icons.Home, "Etapa 2")));
+        Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => new PainelViewModel(Navigate)));
         Entries.Add(new NavHeader("DESEMPENHO"));
         Entries.Add(new NavItem("otimizacoes", "Otimizações", Icons.Bolt, () => Soon("Otimizações", "Otimize seu sistema com os ajustes disponíveis", Icons.Bolt, "Etapa 3")));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => Soon("Jogos", "Perfis prontos para cada jogo instalado", Icons.Gamepad, "Etapa 9")));
