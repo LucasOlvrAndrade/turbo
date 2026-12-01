@@ -7,7 +7,9 @@
 
         <!-- cartão de um ajuste -->
         <DataTemplate x:Key="TweakCard">
-            <Border Margin="0,0,16,16" MinHeight="178" Padding="18" CornerRadius="14" BorderThickness="1" BorderBrush="{StaticResource Line}">
+            <Grid x:Name="CardRoot" Margin="0,0,16,16">
+            <Grid.RenderTransform><TranslateTransform x:Name="Lift"/></Grid.RenderTransform>
+            <Border MinHeight="178" Padding="18" CornerRadius="14" BorderThickness="1" BorderBrush="{StaticResource Line}">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="{StaticResource Card}"/>
@@ -73,6 +75,20 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+            <Border x:Name="Edge" CornerRadius="14" BorderThickness="1" BorderBrush="{StaticResource AccentLine}" Opacity="0" IsHitTestVisible="False"/>
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="CardRoot" Property="IsMouseOver" Value="True">
+                    <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="-3" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><ExponentialEase EasingMode="EaseOut" Exponent="5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                    </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                    <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="Edge" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"/>
+                    </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                </Trigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="TweakGroup">

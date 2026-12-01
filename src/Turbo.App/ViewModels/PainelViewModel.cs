@@ -67,7 +67,7 @@ public sealed partial class PainelViewModel : PageViewModel
     [ObservableProperty] private string _tweaksTotal = "–";
     [ObservableProperty] private string _tweaksActive = "–";
     [ObservableProperty] private string _tweaksPercent = "–";
-    [ObservableProperty] private DoubleCollection _ringDash = [0, 100];
+    [ObservableProperty] private double _tweaksRatio;
 
     public PainelViewModel(IUi ui, Turbo.Core.Tweaks.TweakEngine engine)
     {
@@ -83,6 +83,7 @@ public sealed partial class PainelViewModel : PageViewModel
     {
         Tick();
         _timer.Start();
+        TweaksRatio = 0; // o anel preenche de novo a cada visita ao Painel
         _ = LoadTweaksAsync();
         try
         {
@@ -117,8 +118,7 @@ public sealed partial class PainelViewModel : PageViewModel
         TweaksTotal = status.Count.ToString();
         TweaksActive = active.ToString();
         TweaksPercent = $"{Math.Round(pct * 100)}%";
-        // O anel tem 112 px com traço de 7: o perímetro vale 47,12 traços.
-        RingDash = [47.12 * pct, 100];
+        TweaksRatio = pct;
     }
 
     private void Tick()

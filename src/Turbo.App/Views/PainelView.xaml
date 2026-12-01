@@ -68,13 +68,7 @@
                         <TextBlock Text="STATUS DE OTIMIZAÇÃO" Style="{StaticResource Kicker}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                     <DockPanel Margin="0,18,0,0">
-                        <Grid Width="112" Height="112" DockPanel.Dock="Left">
-                            <Ellipse Stroke="#26130B" StrokeThickness="7"/>
-                            <Ellipse Stroke="{StaticResource Accent}" StrokeThickness="7" StrokeDashArray="{Binding RingDash}" StrokeDashCap="Flat" RenderTransformOrigin="0.5,0.5">
-                                <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                            </Ellipse>
-                            <TextBlock Text="{Binding TweaksPercent}" FontSize="25" FontWeight="ExtraBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
+                        <c:ProgressRing DockPanel.Dock="Left" Width="112" Height="112" Value="{Binding TweaksRatio}" Stroke="{StaticResource Accent}" Track="#26130B" Foreground="{StaticResource Text}"/>
                         <StackPanel Margin="34,0,0,0" VerticalAlignment="Center">
                             <DockPanel Margin="0,0,0,12">
                                 <Border DockPanel.Dock="Right" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource AccentLine}" BorderThickness="1" CornerRadius="8" Padding="10,4" MinWidth="38"><TextBlock Text="{Binding TweaksTotal}" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
