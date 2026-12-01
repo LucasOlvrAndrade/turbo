@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Turbo.App/Turbo.App.csproj" />
+    <Project Path="src/Turbo.Core/Turbo.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Turbo.Core.Tests/Turbo.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,4 +1,7 @@
-node_modules/
+﻿bin/
+obj/
 dist/
-*.log
+node_modules/
 .shots/
+*.user
+.vs/
