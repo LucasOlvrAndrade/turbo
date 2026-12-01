@@ -61,10 +61,11 @@
 
         <!-- ===== barra lateral ===== -->
         <DockPanel Margin="12,14,12,14">
-            <!-- marca: "TURB" em fonte condensada inclinada e a turbina no lugar do O (imagem sem efeitos) -->
+            <!-- marca: "TURB" e a turbina no lugar do O. As duas pecas se apoiam na mesma linha de base;
+                 o corpo redondo da turbina tem a altura das maiusculas e o bocal passa acima, como num "6". -->
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center" Height="84" Margin="0,0,0,8" AutomationProperties.Name="Turbo">
-                <TextBlock Text="TURB" FontFamily="Bahnschrift" FontStretch="Condensed" FontWeight="Bold" FontSize="58" VerticalAlignment="Center" Margin="0,4,0,0" RenderTransformOrigin="0.5,1">
-                    <TextBlock.RenderTransform><SkewTransform AngleX="-11"/></TextBlock.RenderTransform>
+                <TextBlock Text="TURB" FontFamily="Bahnschrift" FontStretch="Condensed" FontWeight="Bold" FontSize="58" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                    <TextBlock.RenderTransform><SkewTransform AngleX="-8"/></TextBlock.RenderTransform>
                     <TextBlock.Foreground>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                             <GradientStop Color="#FFFFFF" Offset="0.25"/>
@@ -72,7 +73,7 @@
                         </LinearGradientBrush>
                     </TextBlock.Foreground>
                 </TextBlock>
-                <Image Source="/Assets/turbine.png" Height="64" Margin="1,0,0,4" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <Image Source="/Assets/turbine.png" Height="60" Margin="3,0,0,18" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality"/>
             </StackPanel>
 
             <StackPanel DockPanel.Dock="Bottom" Margin="4,10,4,0">
