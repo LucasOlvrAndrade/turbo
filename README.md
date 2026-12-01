@@ -25,7 +25,7 @@ Ajustes em `HKLM`, serviços, `bcdedit`, plano de energia e ponto de restauraç�
 | Sistema › Inicialização | Liga/desliga programas que abrem com o Windows (mesmo mecanismo do Gerenciador de Tarefas) |
 | Sistema › Apps do Windows | Remove aplicativos pré-instalados da Store para o usuário atual |
 | Apps essenciais | Instala lojas, dependências e monitores via `winget` |
-| Drivers | Inventário de todos os componentes (vídeo, chipset, áudio, rede, Bluetooth, armazenamento, USB, periféricos), diagnóstico de driver faltando/genérico/antigo, busca e instalação pelo catálogo do Windows Update e link de suporte do fabricante |
+| Drivers | Inventário de todos os componentes, diagnóstico (sem driver / genérico / antigo), identificação por ID de hardware e busca do driver oficial nas fontes dos fabricantes: catálogo Lenovo por modelo, serviço de drivers da NVIDIA e páginas de download da Intel, AMD e Realtek. Não usa o Windows Update e não instala nada sozinho. |
 
 ## Como o reverter funciona
 

@@ -24,7 +24,6 @@ contextBridge.exposeInMainWorld('turbo', {
   installApp: call('apps:install'),
   onInstallProgress: (fn) => ipcRenderer.on('apps:progress', (_e, data) => fn(data)),
   drivers: call('drivers:list'),
-  driverUpdates: call('drivers:updates'),
-  driverInstall: call('drivers:install'),
+  driverSearch: call('drivers:search'),
   open: call('open:external'),
 });

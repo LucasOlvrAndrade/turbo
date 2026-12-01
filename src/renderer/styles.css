@@ -247,3 +247,10 @@ label.check { display: flex; align-items: center; gap: 10px; }
 .grid > * { min-width: 0; }
 #page { overflow-x: hidden; }
 .pill.warn b { color: var(--warn); }
+.drv { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.drv .sub { font-size: 13px; }
+.src { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.src.newer { border-color: #17482a; }
+.src .row { gap: 8px; }
+.tag { white-space: nowrap; }
+.srct { font-weight: 600; margin-top: 6px; line-height: 1.35; }

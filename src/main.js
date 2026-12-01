@@ -4,11 +4,13 @@ const fs = require('node:fs');
 const tweaks = require('./core/tweaks');
 const sys = require('./core/system');
 const tools = require('./core/tools');
+const sources = require('./core/sources');
+const os = require('node:os');
 
 const SMOKE = process.argv.includes('--smoke');
 let win;
 
-const ALLOWED_HOSTS = ['www.nvidia.com', 'www.amd.com', 'www.intel.com.br', 'pcsupport.lenovo.com', 'www.dell.com', 'support.hp.com', 'www.asus.com', 'www.gigabyte.com', 'br.msi.com', 'www.asrock.com', 'www.acer.com'];
+const ALLOWED_HOSTS = /(^|\.)(nvidia\.com|amd\.com|intel\.com|intel\.com\.br|lenovo\.com|dell\.com|hp\.com|asus\.com|gigabyte\.com|msi\.com|asrock\.com|acer\.com|realtek\.com|logitechg\.com|razer\.com|steelseries\.com|corsair\.com)$/i;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -34,6 +36,7 @@ function handle(channel, fn) {
 
 app.whenReady().then(() => {
   tweaks.init(app.getPath('userData'));
+  sources.init(path.join(app.getPath('userData'), 'driver-cache'));
 
   handle('sys:info', (force) => sys.info(force));
   handle('sys:metrics', () => sys.metrics());
@@ -69,13 +72,17 @@ app.whenReady().then(() => {
   handle('appx:remove', (fulls) => tools.appxRemove(Array.isArray(fulls) ? fulls.map(String) : []));
   handle('apps:list', () => tools.ESSENTIALS);
   handle('apps:install', (id) => tools.wingetInstall(String(id), (line) => win && win.webContents.send('apps:progress', { id, line })));
-  handle('drivers:list', () => tools.drivers());
-  handle('drivers:updates', () => tools.driverUpdates());
-  handle('drivers:install', (ids) => tools.driverInstall(Array.isArray(ids) ? ids.map(String) : []));
+  let inventory = null;
+  handle('drivers:list', async () => { inventory = await tools.drivers(); return inventory; });
+  handle('drivers:search', async () => {
+    if (!inventory || inventory.error) inventory = await tools.drivers();
+    if (inventory.error) return { ok: false, error: inventory.error };
+    return sources.search(inventory, Number(os.release().split('.')[2]) || 0);
+  });
 
   handle('open:external', (url) => {
     const u = new URL(String(url));
-    if (u.protocol !== 'https:' || !ALLOWED_HOSTS.includes(u.hostname)) return { ok: false, error: 'Link não permitido' };
+    if (u.protocol !== 'https:' || !ALLOWED_HOSTS.test(u.hostname)) return { ok: false, error: 'Link não permitido' };
     shell.openExternal(u.toString());
     return { ok: true };
   });
@@ -103,6 +110,11 @@ async function smoke() {
     out.appx = (await tools.appxList()).length;
     const drv = await tools.drivers();
     out.drivers = drv.error ? drv : { ...drv.summary, groups: drv.groups.map((g) => `${g.id}:${g.devices.length}`), flagged: drv.groups.flatMap((g) => g.devices).filter((d) => d.status !== 'ok').map((d) => `${d.status}: ${d.name}`) };
+    if (process.env.TURBO_SMOKE_SEARCH && !drv.error) {
+      const s = await sources.search(drv, Number(os.release().split('.')[2]) || 0);
+      const all = drv.groups.flatMap((g) => g.devices);
+      out.search = { notes: s.notes, extras: s.extras.map((e) => e.title), found: all.map((d) => `${d.status} | ${d.name} | ${s.names[d.id] ? `${s.names[d.id].vendor} ${s.names[d.id].device}` : '-'} => ${(s.found[d.id] || []).map((x) => `[${x.kind}${x.newer ? ' NOVO' : ''}] ${x.provider}: ${x.title} ${x.version || ''} ${x.date || ''}`).join(' || ') || 'nada'}`) };
+    }
     if (shotDir) {
       // Fora da área visível: a janela de teste não deve receber cliques do usuário.
       win.setBounds({ x: -4000, y: -4000, width: 1240, height: 800 });
@@ -111,6 +123,12 @@ async function smoke() {
       for (const page of (process.env.TURBO_SHOT_PAGES || 'painel').split(',')) {
         await win.webContents.executeJavaScript(`window.__go(${JSON.stringify(page)})`);
         await new Promise((r) => setTimeout(r, Number(process.env.TURBO_SHOT_WAIT) || 6000));
+        if (page === 'drivers' && process.env.TURBO_SMOKE_SEARCH) {
+          await win.webContents.executeJavaScript("document.querySelector('.spot .btn')?.click()");
+          await new Promise((r) => setTimeout(r, 20000));
+          await win.webContents.executeJavaScript("document.querySelector('#page').scrollTop = Number(" + (Number(process.env.TURBO_SHOT_SCROLL) || 0) + ')');
+          await new Promise((r) => setTimeout(r, 500));
+        }
         fs.writeFileSync(path.join(shotDir, `${page}.png`), (await win.webContents.capturePage()).toPNG());
       }
     }

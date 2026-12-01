@@ -193,8 +193,8 @@ function wingetInstall(id, onLine) {
 }
 
 // ---------- drivers ----------
-// Inventário de todos os dispositivos físicos, diagnóstico por dispositivo e busca
-// de drivers no catálogo do Windows Update (fonte oficial, assinada pela Microsoft).
+// Inventário de todos os dispositivos físicos e diagnóstico por dispositivo.
+// A busca do driver oficial de cada um fica em sources.js.
 const VENDORS = { '10DE': 'NVIDIA', '1002': 'AMD', '1022': 'AMD', '8086': 'Intel', '8087': 'Intel', '10EC': 'Realtek', '0BDA': 'Realtek', '14E4': 'Broadcom', '168C': 'Qualcomm Atheros', '17CB': 'Qualcomm', '1969': 'Qualcomm Atheros', '14C3': 'MediaTek', '1B21': 'ASMedia', '144D': 'Samsung', '15B7': 'Western Digital', '1987': 'Phison', '1C5C': 'SK hynix', '1E0F': 'Kioxia', '1D6A': 'Marvell (Aquantia)', '046D': 'Logitech', '1532': 'Razer', '1038': 'SteelSeries', '1B1C': 'Corsair', '0951': 'Kingston (HyperX)' };
 const PROBLEMS = { 1: 'Driver mal configurado', 10: 'O dispositivo não consegue iniciar', 18: 'O driver precisa ser reinstalado', 22: 'Dispositivo desativado', 24: 'Dispositivo ausente ou driver incorreto', 28: 'Driver não instalado', 31: 'O Windows não consegue carregar o driver', 37: 'Falha ao inicializar o driver', 39: 'Driver corrompido ou ausente', 43: 'O dispositivo parou após relatar um erro', 52: 'Assinatura do driver inválida' };
 const DRIVER_GROUPS = [
@@ -234,7 +234,15 @@ const KNOWN_MISSING = [
   [/Video Controller|Controlador de v.deo/i, 'DISPLAY', 'Placa de vídeo sem driver.'],
   [/Universal Serial Bus|USB.*Controller|Controlador.*USB/i, 'USB', 'Controlador USB sem driver.'],
 ];
-const hwVendor = (hwid) => { const m = /(?:VEN|VID)_([0-9A-F]{4})/i.exec(hwid || ''); return m ? VENDORS[m[1].toUpperCase()] || null : null; };
+// Prefixos de ID ACPI (três ou quatro letras registradas por fabricante).
+const ACPI_VENDORS = [[/^(INTC?|INTL)/, 'Intel'], [/^AMDI?/, 'AMD'], [/^LEN/, 'Lenovo'], [/^NVDA/, 'NVIDIA'], [/^(SYNA?|SYN)/, 'Synaptics'], [/^ELAN/, 'ELAN'], [/^DELL?/, 'Dell'], [/^HPQ|^HPIC/, 'HP'], [/^ASUS?|^ATK/, 'ASUS'], [/^RTK|^RTL/, 'Realtek']];
+const hwVendor = (hwid) => {
+  const m = /(?:VEN|VID)_([0-9A-F]{4})/i.exec(hwid || '');
+  if (m) return VENDORS[m[1].toUpperCase()] || null;
+  const a = /^\*?(?:ACPI\\)?(?:VEN_)?([A-Z]{3,4})[0-9A-F&_]/i.exec(hwid || '');
+  const hit = a && ACPI_VENDORS.find(([re]) => re.test(a[1].toUpperCase()));
+  return hit ? hit[1] : null;
+};
 const monthsSince = (d) => (d && Number(d.slice(0, 4)) >= 2006 ? Math.floor((Date.now() - new Date(d).getTime()) / 2.628e9) : null);
 
 function nvidiaVersion(v) {
@@ -254,7 +262,7 @@ function classify(d) {
 
   const months = monthsSince(d.date);
   const maker = hwVendor(d.hwid) || (ms ? null : d.vendor);
-  const out = { name: d.name, cls: d.cls, vendor: d.vendor, maker, version: d.version, date: d.date, months, hwid: d.hwid, status: 'ok', note: null, url: null };
+  const out = { id: d.id, name: d.name, cls: d.cls, vendor: d.vendor, maker, version: d.version, date: d.date, months, hwid: d.hwid, status: 'ok', note: null, url: null };
   if (d.cls === 'DISPLAY' && maker === 'NVIDIA') out.friendly = nvidiaVersion(d.version);
 
   const generic = ms && ((d.cls === 'DISPLAY') || (d.cls === 'MEDIA' && /high definition audio/i.test(d.name)) || (d.cls === 'NET' && bus === 'PCI'));
@@ -294,8 +302,12 @@ $cs=Get-CimInstance Win32_ComputerSystem; $p=Get-CimInstance Win32_ComputerSyste
     problems.delete(d.id);
     const c = classify({ ...d, cls: String(d.cls || '').toUpperCase() });
     if (!c && !prob) continue;
-    const item = c || { name: d.name, cls: String(d.cls || '').toUpperCase(), vendor: d.vendor, maker: hwVendor(d.hwid), version: d.version, date: d.date, months: null, hwid: d.hwid, status: 'ok', note: null, url: null };
-    if (prob) Object.assign(item, problemInfo(prob.code));
+    const item = c || { id: d.id, name: d.name, cls: String(d.cls || '').toUpperCase(), vendor: d.vendor, maker: hwVendor(d.hwid), version: d.version, date: d.date, months: null, hwid: d.hwid, status: 'ok', note: null, url: null };
+    if (prob) Object.assign(item, problemInfo(prob.code, item.maker));
+    if (prob && item.status === 'missing') {
+      const known = KNOWN_MISSING.find(([re]) => re.test(item.name));
+      if (known) { item.cls = known[1]; item.what = known[2]; } else if ((!item.cls || item.cls === 'UNKNOWN') && /^PCI/i.test(d.id)) item.cls = 'SYSTEM';
+    }
     const key = `${item.name}|${item.version}|${item.status}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -306,8 +318,9 @@ $cs=Get-CimInstance Win32_ComputerSystem; $p=Get-CimInstance Win32_ComputerSyste
     if (!/^(PCI|USB|HDAUDIO|ACPI|BTH|HID|SD)\\/i.test(p.id)) continue;
     const maker = hwVendor(p.hwid);
     const known = KNOWN_MISSING.find(([re]) => re.test(p.name || ''));
-    const cls = String(p.cls || '').toUpperCase() || (known ? known[1] : /^PCI/i.test(p.id) ? 'SYSTEM' : '');
-    devices.push({ what: known ? known[2] : null, name: p.name || 'Dispositivo desconhecido', cls, vendor: null, maker, version: null, date: null, months: null, hwid: p.hwid, url: null, ...problemInfo(p.code, maker) });
+    const rawCls = String(p.cls || '').toUpperCase();
+    const cls = known ? known[1] : rawCls && rawCls !== 'UNKNOWN' ? rawCls : /^PCI/i.test(p.id) ? 'SYSTEM' : '';
+    devices.push({ id: p.id, what: known ? known[2] : null, name: p.name || 'Dispositivo desconhecido', cls, vendor: null, maker, version: null, date: null, months: null, hwid: p.hwid, url: null, ...problemInfo(p.code, maker) });
   }
 
   const sup = SUPPORT.find(([re]) => re.test(r.data.maker || '') || re.test(r.data.board || ''));
@@ -318,7 +331,7 @@ $cs=Get-CimInstance Win32_ComputerSystem; $p=Get-CimInstance Win32_ComputerSyste
   })).filter((g) => g.devices.length);
   const count = (s) => devices.filter((d) => d.status === s).length;
   return {
-    system: { maker: r.data.maker, model: /lenovo/i.test(r.data.maker || '') && r.data.family ? `${r.data.family} (${r.data.model})` : r.data.model, board: r.data.board, supportName: sup ? sup[1] : null, supportUrl: sup ? sup[2] : null },
+    system: { maker: r.data.maker, rawModel: r.data.model, model: /lenovo/i.test(r.data.maker || '') && r.data.family ? `${r.data.family} (${r.data.model})` : r.data.model, board: r.data.board, supportName: sup ? sup[1] : null, supportUrl: sup ? sup[2] : null },
     summary: { total: devices.length, missing: count('missing'), generic: count('generic'), old: count('old') },
     groups,
   };
@@ -329,38 +342,4 @@ function problemInfo(code, maker) {
   return { status: 'missing', note: `${PROBLEMS[code] || 'Dispositivo com erro'} (código ${code}).${maker ? ` Fabricante do chip: ${maker}.` : ''}` };
 }
 
-const WU_QUERY = "IsInstalled=0 and Type='Driver' and IsHidden=0";
-
-async function driverUpdates() {
-  const r = await psJson(`
-$ErrorActionPreference='Stop'
-$s=New-Object -ComObject Microsoft.Update.Session
-$q=$s.CreateUpdateSearcher()
-$res=$q.Search("${WU_QUERY}")
-ConvertTo-Json @($res.Updates | ForEach-Object { [pscustomobject]@{ id=$_.Identity.UpdateID; title=$_.Title; model=$_.DriverModel; maker=$_.DriverManufacturer; cls=$_.DriverClass; date=$(if($_.DriverVerDate){ ([datetime]$_.DriverVerDate).ToString('yyyy-MM-dd') }); mb=[math]::Round([double]$_.MaxDownloadSize/1MB,1); reboot=($_.InstallationBehavior.RebootBehavior -ne 0) } }) -Compress`, { timeout: 300000 });
-  if (!r.ok) return { ok: false, error: /0x8024/i.test(r.stderr) ? 'O Windows Update não respondeu. Verifique a conexão e se o serviço não está bloqueado.' : (r.stderr.split('\n')[0] || 'Falha ao consultar o Windows Update.') };
-  return { ok: true, updates: arr(r.data) };
-}
-
-async function driverInstall(ids) {
-  const valid = ids.filter((i) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(i));
-  if (!valid.length) return { ok: false, error: 'Nenhum driver selecionado.' };
-  const r = await psJson(`
-$ErrorActionPreference='Stop'
-$ids=@(${valid.map(q).join(',')})
-$s=New-Object -ComObject Microsoft.Update.Session
-$res=$s.CreateUpdateSearcher().Search("${WU_QUERY}")
-$c=New-Object -ComObject Microsoft.Update.UpdateColl
-foreach($u in $res.Updates){ if($ids -contains $u.Identity.UpdateID){ if(-not $u.EulaAccepted){ $u.AcceptEula() }; [void]$c.Add($u) } }
-if($c.Count -eq 0){ throw 'Os drivers selecionados não estão mais disponíveis.' }
-$d=$s.CreateUpdateDownloader(); $d.Updates=$c; [void]$d.Download()
-$i=$s.CreateUpdateInstaller(); $i.Updates=$c; $out=$i.Install()
-$list=@(); for($n=0; $n -lt $c.Count; $n++){ $list+=[pscustomobject]@{ title=$c.Item($n).Title; code=$out.GetUpdateResult($n).ResultCode } }
-[pscustomobject]@{ reboot=[bool]$out.RebootRequired; results=$list } | ConvertTo-Json -Compress -Depth 4`, { timeout: 1800000 });
-  if (!r.ok || !r.data) return { ok: false, error: r.stderr.split('\n')[0] || 'Falha na instalação (execute como administrador).' };
-  // ResultCode: 2 = sucesso, 3 = sucesso com avisos.
-  const results = arr(r.data.results).map((x) => ({ title: x.title, ok: x.code === 2 || x.code === 3 }));
-  return { ok: true, reboot: Boolean(r.data.reboot), results };
-}
-
-module.exports = { cleanScan, cleanRun, startupList, startupToggle, appxList, appxRemove, ESSENTIALS, wingetInstall, drivers, driverUpdates, driverInstall };
+module.exports = { cleanScan, cleanRun, startupList, startupToggle, appxList, appxRemove, ESSENTIALS, wingetInstall, drivers };

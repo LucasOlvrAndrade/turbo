@@ -607,7 +607,7 @@ async function pageEssenciais(root, token) {
 const DRV_ICON = { video: 'card', chipset: 'chip', audio: 'play', rede: 'refresh', bluetooth: 'rocket', disco: 'disk', usb: 'download', perifericos: 'monitor', outros: 'grid' };
 const DRV_STATE = { missing: ['Sem driver', 'bad'], generic: ['Genérico', 'warn'], old: ['Antigo', 'warn'], disabled: ['Desativado', ''], ok: ['Em dia', 'ok'] };
 const ageText = (m) => (m == null ? '' : m < 1 ? 'recente' : m < 24 ? `${m} ${m === 1 ? 'mês' : 'meses'}` : `${Math.floor(m / 12)} anos`);
-let wuCache = null;
+let drvSearch = null;
 
 async function pageDrivers(root, token) {
   root.append(loading('Analisando todos os componentes do PC (pode levar alguns segundos)…'));
@@ -616,77 +616,73 @@ async function pageDrivers(root, token) {
   if (d.error) return put(root, h('div', { class: 'empty' }, d.error));
   const issues = d.summary.missing + d.summary.generic + d.summary.old;
   setBadge(h('span', { class: `pill ${issues ? 'warn' : 'ok'}` }, `${d.summary.total} componentes · `, h('b', null, issues ? `${issues} pedem atenção` : 'tudo em dia')));
-  $('#page-sub').textContent = 'Todos os componentes do PC, o driver que cada um usa e o que falta instalar ou atualizar.';
+  $('#page-sub').textContent = 'Todos os componentes do PC, o driver que cada um usa e onde está o driver oficial.';
 
   const stat = (n, text, cls) => h('div', null, h('span', { class: `num ${cls}` }, String(n)), h('span', { class: 'muted' }, text));
-  const wu = h('div');
+  const top = h('div');
+  const list = h('div');
+  const res = () => (drvSearch && drvSearch.ok ? drvSearch : null);
+
+  const source = (s) => {
+    const meta = [s.version && `versão ${s.version}`, s.date, s.mb ? `${s.mb} MB` : null].filter(Boolean).join(' · ');
+    return h('div', { class: `src${s.newer ? ' newer' : ''}` },
+      h('div', { class: 'grow' }, h('div', { class: 'row' }, h('span', { class: `tag ${s.kind === 'oem' ? '' : s.kind === 'oem-only' ? 'amber' : 'blue'}` }, s.provider),
+        s.newer && h('span', { class: 'tag green', title: 'Mais novo que o driver instalado, ou o componente está sem driver' }, 'mais novo')),
+        h('div', { class: 'srct' }, s.title), meta && h('div', { class: 'sub mono' }, meta)),
+      s.url && h('button', { class: s.direct ? 'btn small' : 'btn ghost small', onclick: async () => { const r = await api.open(s.url); if (!r.ok) toast(r.error, true); } }, s.direct ? 'Baixar' : 'Abrir página'));
+  };
 
   const device = (x) => {
     const [label, cls] = DRV_STATE[x.status];
-    const meta = [x.maker || x.vendor, x.friendly ? `${x.friendly} (${x.version})` : x.version, x.date && x.months != null ? `${x.date} · ${ageText(x.months)}` : null].filter(Boolean).join(' · ');
-    return h('div', { class: `card rowcard drv ${x.status}` },
-      h('div', { class: 'grow' }, h('div', { class: 't clip', title: x.name }, x.name),
-        h('div', { class: 'sub mono clip', title: x.hwid || '' }, meta || x.hwid || 'Sem driver associado'),
-        x.note && h('div', { class: 'sub' }, x.note), x.what && h('div', { class: 'sub accent' }, x.what)),
-      x.url && h('button', { class: 'btn ghost small', onclick: () => api.open(x.url) }, 'Site oficial'),
-      h('span', { class: `pill ${cls}` }, h('span', { class: `dot ${cls}` }), label));
+    const r = res();
+    const chip = r && r.names[x.id];
+    const meta = [x.maker || x.vendor || (chip && chip.vendor), x.friendly ? `${x.friendly} (${x.version})` : x.version, x.date && x.months != null ? `${x.date} · ${ageText(x.months)}` : null].filter(Boolean).join(' · ');
+    const srcs = r ? r.found[x.id] || [] : [];
+    return h('div', { class: `card drv ${x.status}` },
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't clip', title: x.name }, x.name),
+        h('div', { class: 'sub mono clip', title: x.hwid || '' }, meta || x.hwid || 'Sem driver associado')),
+        h('span', { class: `pill ${cls}` }, h('span', { class: `dot ${cls}` }), label)),
+      chip && chip.device && !x.name.includes(chip.device) && h('div', { class: 'sub' }, 'Identificado como: ', h('b', null, `${chip.vendor} ${chip.device}`)),
+      x.note && h('div', { class: 'sub muted' }, x.note), x.what && h('div', { class: 'sub accent' }, x.what),
+      srcs.map(source),
+      r && !srcs.length && x.status !== 'ok' && h('div', { class: 'sub muted' }, 'Nenhuma fonte oficial encontrada para este componente.'));
   };
 
-  const drawWu = () => {
-    if (!wuCache) {
-      return put(wu, h('div', { class: 'card spot' }, h('div', { class: 'kicker' }, 'Fontes verificadas'),
-        h('h2', null, 'Procurar os drivers que faltam'),
-        h('p', null, 'Consulta o catálogo de drivers do Windows Update para este hardware: pacotes dos próprios fabricantes, assinados e distribuídos pela Microsoft. Nada é instalado sem você escolher.'),
-        (() => { const b = h('button', { class: 'btn big', onclick: search }, icon('search'), 'Procurar drivers'); const r = h('div', { class: 'row' }, b); r.style.marginTop = '26px'; return r; })(),
-        h('div', { class: 'orbit' }, ibox('refresh'))));
+  const drawList = () => put(list, d.groups.flatMap((g) => [section(DRV_ICON[g.id] || 'chip', `${g.name} · ${g.devices.length}`), h('div', { class: 'grid g2' }, g.devices.map(device))]),
+    res() && res().extras.length ? [section('files', `Outros pacotes do fabricante · ${res().extras.length}`),
+      h('div', { class: 'grid g2' }, res().extras.map((s) => h('div', { class: 'card drv' }, h('div', { class: 'small dim' }, (s.category || '').toUpperCase()), source(s))))] : null);
+
+  const drawTop = () => {
+    if (!drvSearch) {
+      const b = h('button', { class: 'btn big', onclick: search }, icon('search'), 'Pesquisar drivers oficiais');
+      const r = h('div', { class: 'row' }, b);
+      r.style.marginTop = '26px';
+      return put(top, h('div', { class: 'card spot' }, h('div', { class: 'kicker' }, 'Direto do fabricante'),
+        h('h2', null, 'Encontrar o driver oficial de cada componente'),
+        h('p', null, `Consulta ${d.system.supportName ? `o catálogo da ${d.system.supportName} para este modelo, ` : ''}o serviço de drivers da NVIDIA e as páginas de download da Intel, AMD e Realtek, cruzando com o ID de hardware de cada componente.`),
+        r, h('div', { class: 'orbit' }, ibox('search'))));
     }
-    if (wuCache.loading) return put(wu, h('div', { class: 'card' }, loading('Consultando o Windows Update. Isso pode levar de 30 segundos a alguns minutos…')));
-    if (!wuCache.ok) return put(wu, h('div', { class: 'card rowcard' }, ibox('warn', 'warn'), h('div', { class: 'grow' }, h('div', { class: 't' }, 'Não foi possível consultar'), h('div', { class: 'sub' }, wuCache.error)), h('button', { class: 'btn ghost', onclick: search }, 'Tentar de novo')));
-    const ups = wuCache.updates;
-    if (!ups.length) {
-      return put(wu, h('div', { class: 'card rowcard' }, ibox('check', 'ok'),
-        h('div', { class: 'grow' }, h('div', { class: 't' }, 'Nenhum driver pendente no Windows Update'),
-          h('div', { class: 'sub' }, issues ? 'Para os itens marcados abaixo, o driver precisa vir do site do fabricante.' : 'O catálogo da Microsoft não tem nada mais novo para este hardware.')),
-        h('button', { class: 'btn ghost', onclick: search }, 'Procurar de novo')));
-    }
-    const sel = new Set(ups.map((u) => u.id));
-    const btn = h('button', { class: 'btn', disabled: !S.admin, title: S.admin ? '' : 'Requer administrador' });
-    const upd = () => { btn.textContent = `Instalar ${sel.size} driver(s)`; btn.disabled = !S.admin || sel.size === 0; };
-    btn.onclick = async () => {
-      if (!(await confirmBox('Instalar drivers', `Baixar e instalar ${sel.size} driver(s) pelo Windows Update?\n\nUm ponto de restauração é criado antes. A tela pode piscar durante a instalação do driver de vídeo.`, 'Instalar'))) return;
-      let b = busy('Criando ponto de restauração');
-      const rp = await api.restorePoint();
-      b.close();
-      if (!rp.ok && !(await confirmBox('Ponto de restauração falhou', `${rp.error}\n\nContinuar mesmo assim?`))) return;
-      b = busy('Instalando drivers');
-      b.set('Baixando e instalando pelo Windows Update. Não desligue o computador.');
-      const r = await api.driverInstall([...sel]);
-      b.close();
-      if (!r.ok) return toast(r.error, true);
-      const bad = r.results.filter((x) => !x.ok);
-      toast(`${r.results.length - bad.length} de ${r.results.length} instalados.${bad.length ? ` Falhou: ${bad[0].title}` : ''}${r.reboot ? ' Reinicie para concluir.' : ''}`, bad.length > 0);
-      wuCache = null;
-      go('drivers');
-    };
-    put(wu, h('div', { class: 'toolbar' }, ibox('download'), h('div', { class: 'grow' }, h('div', { class: 't' }, `${ups.length} driver(s) disponíveis no Windows Update`),
-      h('div', { class: 'muted small' }, S.admin ? 'Desmarque o que não quiser instalar.' : 'Reinicie como administrador para instalar.')), h('button', { class: 'btn ghost', onclick: search }, 'Procurar de novo'), btn),
-      h('div', { class: 'stack' }, ups.map((u) => h('label', { class: 'card rowcard' },
-        h('input', { type: 'checkbox', checked: true, 'aria-label': u.title, onchange: (e) => { e.target.checked ? sel.add(u.id) : sel.delete(u.id); upd(); } }),
-        h('div', { class: 'grow' }, h('div', { class: 't clip', title: u.title }, u.model || u.title),
-          h('div', { class: 'sub mono clip' }, [u.maker, u.cls, u.date, u.mb ? `${u.mb} MB` : null].filter(Boolean).join(' · '))),
-        u.reboot && h('span', { class: 'tag grey' }, 'pede reinício')))));
-    wu.querySelector('.toolbar').style.padding = '14px 16px';
-    wu.querySelector('.stack').style.gap = '10px';
-    wu.querySelector('.stack').style.marginTop = '12px';
-    upd();
+    if (drvSearch.loading) return put(top, h('div', { class: 'card' }, loading('Consultando os fabricantes…')));
+    if (!drvSearch.ok) return put(top, h('div', { class: 'card rowcard' }, ibox('warn', 'warn'), h('div', { class: 'grow' }, h('div', { class: 't' }, 'A pesquisa falhou'), h('div', { class: 'sub' }, drvSearch.error || 'Verifique a conexão.')), h('button', { class: 'btn ghost', onclick: search }, 'Tentar de novo')));
+    const all = d.groups.flatMap((g) => g.devices);
+    const withSrc = all.filter((x) => (drvSearch.found[x.id] || []).length).length;
+    const direct = all.filter((x) => (drvSearch.found[x.id] || []).some((s) => s.direct)).length;
+    const newer = all.filter((x) => (drvSearch.found[x.id] || []).some((s) => s.newer)).length;
+    put(top, h('div', { class: 'card rowcard' }, ibox('check', 'ok'),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, `Fonte oficial encontrada para ${withSrc} de ${all.length} componentes`),
+        h('div', { class: 'sub' }, `${direct} com download direto do instalador · ${newer} com versão mais nova ou faltando no PC`),
+        drvSearch.notes.map((n) => h('div', { class: 'sub muted' }, n))),
+      h('button', { class: 'btn ghost', onclick: search }, 'Pesquisar de novo')));
   };
 
   async function search() {
-    wuCache = { loading: true };
-    drawWu();
-    const r = await api.driverUpdates();
-    wuCache = r;
-    if (S.token === token) drawWu();
+    drvSearch = { loading: true };
+    drawTop();
+    const r = await api.driverSearch();
+    drvSearch = r && r.ok ? r : { ok: false, error: r && r.error };
+    if (S.token !== token) return;
+    drawTop();
+    drawList();
   }
 
   const sys = d.system;
@@ -697,12 +693,12 @@ async function pageDrivers(root, token) {
   put(root,
     h('div', { class: 'card glow' }, h('div', { class: 'row' }, ibox('monitor', 'lg'),
       h('div', { class: 'grow' }, h('div', { class: 'small dim' }, (sys.maker || 'COMPUTADOR').toUpperCase()), h('div', { class: 't' }, sys.model || sys.board || 'Modelo não identificado'),
-        h('div', { class: 'sub muted small' }, sys.supportUrl ? `Chipset, áudio e rede costumam estar na página de suporte da ${sys.supportName}: procure pelo modelo acima.` : `Placa-mãe: ${sys.board || 'não identificada'}`)),
+        h('div', { class: 'sub muted small' }, `Placa-mãe: ${sys.board || 'não identificada'}`)),
       sys.supportUrl && h('button', { class: 'btn ghost', onclick: () => api.open(sys.supportUrl) }, `Suporte ${sys.supportName}`)), summary),
-    wu,
-    d.groups.flatMap((g) => [section(DRV_ICON[g.id] || 'chip', `${g.name} · ${g.devices.length}`), h('div', { class: 'grid g2' }, g.devices.map(device))]));
-  wu.style.marginTop = '16px';
-  drawWu();
+    top, list);
+  top.style.marginTop = '16px';
+  drawTop();
+  drawList();
 }
 
 // ======================= Navegação =======================
