@@ -13,6 +13,14 @@ npm start
 
 Ajustes em `HKLM`, serviços, `bcdedit`, plano de energia e ponto de restauração exigem administrador (botão "Reiniciar como administrador" dentro do app).
 
+## Instalador
+
+```nnpm run dist
+```n
+Gera `dist/Turbo-Setup-<versão>.exe` (NSIS, com atalho na área de trabalho e no menu Iniciar). O executável não é assinado, então o Windows SmartScreen avisa na primeira execução. O ícone vem de `build/icon.png`; para redesenhar, `npx electron build/make-icon.js`.
+
+No rodapé da barra lateral há a opção **Sempre abrir como administrador**: ligada, o app pede elevação ao iniciar.
+
 ## Módulos
 
 | Tela | O que faz |
