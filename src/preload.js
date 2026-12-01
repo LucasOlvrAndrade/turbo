@@ -1,0 +1,28 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
+
+contextBridge.exposeInMainWorld('nitro', {
+  info: call('sys:info'),
+  metrics: call('sys:metrics'),
+  isAdmin: call('sys:isAdmin'),
+  elevate: call('sys:elevate'),
+  restorePoint: call('sys:restorePoint'),
+  firmware: call('sys:firmware'),
+  rebootFirmware: call('sys:rebootFirmware'),
+  tweaks: call('tweaks:list'),
+  applyTweak: call('tweaks:apply'),
+  revertTweak: call('tweaks:revert'),
+  cleanScan: call('clean:scan'),
+  cleanRun: call('clean:run'),
+  startupList: call('startup:list'),
+  startupToggle: call('startup:toggle'),
+  appxList: call('appx:list'),
+  appxRemove: call('appx:remove'),
+  essentials: call('apps:list'),
+  installApp: call('apps:install'),
+  onInstallProgress: (fn) => ipcRenderer.on('apps:progress', (_e, data) => fn(data)),
+  drivers: call('drivers:list'),
+  saveUnattend: call('unattend:save'),
+  open: call('open:external'),
+});

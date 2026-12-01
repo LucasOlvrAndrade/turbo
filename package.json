@@ -1,0 +1,14 @@
+{
+  "name": "nitrotune",
+  "version": "0.1.0",
+  "description": "Otimizador de Windows para jogos competitivos (projeto de estudo)",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0"
+  }
+}
