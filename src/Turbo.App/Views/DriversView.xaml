@@ -1,0 +1,139 @@
+<UserControl x:Class="Turbo.App.Views.DriversView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <Style x:Key="Count" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="CountLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <!-- máquina, resumo e pesquisa -->
+        <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="22">
+            <StackPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource IconBoxLarge}"><c:Icon Data="{x:Static c:Icons.Monitor}" Foreground="{StaticResource Accent}"/></Border>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding SearchLabel}" Command="{Binding SearchCommand}" MinWidth="220" Height="42" VerticalAlignment="Center"/>
+                    <StackPanel Margin="14,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Machine}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Board}" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+                <Border Height="1" Background="{StaticResource Line}" Margin="0,20"/>
+                <UniformGrid Columns="4">
+                    <StackPanel><TextBlock Style="{StaticResource Count}" Text="{Binding Missing}" Foreground="{StaticResource Bad}"/><TextBlock Style="{StaticResource CountLabel}" Text="Sem driver"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Count}" Text="{Binding Generic}" Foreground="{StaticResource WarnBrush}"/><TextBlock Style="{StaticResource CountLabel}" Text="Driver genérico"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Count}" Text="{Binding Old}" Foreground="{StaticResource Accent2}"/><TextBlock Style="{StaticResource CountLabel}" Text="Antigo ou com atualização"/></StackPanel>
+                    <StackPanel><TextBlock Style="{StaticResource Count}" Text="{Binding Ok}" Foreground="{StaticResource Ok}"/><TextBlock Style="{StaticResource CountLabel}" Text="Em dia"/></StackPanel>
+                </UniformGrid>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource MutedText}" FontSize="13" LineHeight="19" Margin="0,18,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <DockPanel Margin="0,16,0,0">
+            <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Command="{Binding OpenSupportCommand}" Visibility="{Binding HasSupport, Converter={StaticResource BoolVis}}" VerticalAlignment="Center">
+                <TextBlock><Run Text="Suporte "/><Run Text="{Binding SupportName, Mode=OneWay}"/></TextBlock>
+            </Button>
+            <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="4" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="drvfilter" Content="Todos" Command="{Binding SetFilterCommand}" CommandParameter="todos">
+                        <RadioButton.IsChecked><Binding Path="Filter" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="todos"/></RadioButton.IsChecked>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="drvfilter" Content="Pedem atenção" Command="{Binding SetFilterCommand}" CommandParameter="atencao">
+                        <RadioButton.IsChecked><Binding Path="Filter" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="atencao"/></RadioButton.IsChecked>
+                    </RadioButton>
+                </StackPanel>
+            </Border>
+        </DockPanel>
+
+        <TextBlock Text="Lendo os componentes instalados…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,44" Visibility="{Binding Loading, Converter={StaticResource BoolVis}}"/>
+        <TextBlock Text="Nenhum componente pede atenção." Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,44" Visibility="{Binding Empty, Converter={StaticResource BoolVis}}"/>
+
+        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel>
+                        <c:Section Title="{Binding Name}" IconData="{Binding Icon}"/>
+                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource RowCard}" Margin="0,0,0,10">
+                                        <DockPanel>
+                                            <Border x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" CornerRadius="4" Background="{StaticResource Ok}" VerticalAlignment="Center" Margin="2,0,14,0"/>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="{Binding ActionLabel}" Command="{Binding OpenCommand}" ToolTip="{Binding Source.Url}" Visibility="{Binding HasAction, Converter={StaticResource BoolVis}}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <Border x:Name="State" DockPanel.Dock="Right" Style="{StaticResource TagGrey}" Margin="12,0,0,0"><TextBlock x:Name="StateLabel" Text="{Binding StateText}"/></Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Line}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Visibility="{Binding HasLine, Converter={StaticResource BoolVis}}"/>
+                                                <TextBlock Text="{Binding Note}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource BoolVis}}"/>
+                                                <TextBlock Text="{Binding SourceLine}" Foreground="{StaticResource Accent2}" FontSize="12.5" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="Wrap" Visibility="{Binding HasSourceLine, Converter={StaticResource BoolVis}}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Kind}" Value="missing">
+                                            <Setter TargetName="Dot" Property="Background" Value="{StaticResource Bad}"/>
+                                            <Setter TargetName="State" Property="Background" Value="{StaticResource BadSoft}"/>
+                                            <Setter TargetName="State" Property="BorderBrush" Value="{StaticResource BadLine}"/>
+                                            <Setter TargetName="StateLabel" Property="Foreground" Value="{StaticResource Bad}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="generic">
+                                            <Setter TargetName="Dot" Property="Background" Value="{StaticResource WarnBrush}"/>
+                                            <Setter TargetName="State" Property="Background" Value="{StaticResource WarnSoft}"/>
+                                            <Setter TargetName="State" Property="BorderBrush" Value="{StaticResource WarnLine}"/>
+                                            <Setter TargetName="StateLabel" Property="Foreground" Value="{StaticResource WarnBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="old">
+                                            <Setter TargetName="Dot" Property="Background" Value="{StaticResource Accent}"/>
+                                            <Setter TargetName="State" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                            <Setter TargetName="State" Property="BorderBrush" Value="{StaticResource AccentLine}"/>
+                                            <Setter TargetName="StateLabel" Property="Foreground" Value="{StaticResource Accent2}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="update">
+                                            <Setter TargetName="Dot" Property="Background" Value="{StaticResource Accent}"/>
+                                            <Setter TargetName="State" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                            <Setter TargetName="State" Property="BorderBrush" Value="{StaticResource AccentLine}"/>
+                                            <Setter TargetName="StateLabel" Property="Foreground" Value="{StaticResource Accent2}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="disabled">
+                                            <Setter TargetName="Dot" Property="Background" Value="{StaticResource Dim}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- pacotes do catálogo que não correspondem a um componente detectado -->
+        <StackPanel Visibility="{Binding HasExtras, Converter={StaticResource BoolVis}}">
+            <c:Section Title="OUTROS PACOTES DO FABRICANTE" IconData="{x:Static c:Icons.Download}"/>
+            <ItemsControl ItemsSource="{Binding Extras}" Margin="0,0,-16,0" Focusable="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource RowCard}" Margin="0,0,16,10">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Baixar" Command="{Binding OpenCommand}" ToolTip="{Binding Source.Url}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Line}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
