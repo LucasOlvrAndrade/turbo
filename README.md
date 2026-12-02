@@ -46,7 +46,7 @@ design/            imagem original da turbina usada na marca
 | 5 | Sistema: Limpeza (com agendamento), Inicialização, Apps do Windows | Feito |
 | 6 | Apps Essenciais | Feito |
 | 7 | Drivers (inventário e busca nos fabricantes) | Feito |
-| 8 | BIOS passo a passo | A fazer |
+| 8 | BIOS passo a passo | Feito |
 | 9 | Perfis por jogo | A fazer |
 | 10 | Formatar Windows | A fazer |
 | 11 | Instalador | A fazer |

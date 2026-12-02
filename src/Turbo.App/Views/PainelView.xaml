@@ -89,7 +89,23 @@
                         <Border Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Chip}" Foreground="{StaticResource Accent}"/></Border>
                         <TextBlock Text="ANÁLISE DE BIOS" Style="{StaticResource Kicker}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock Text="Disponível quando a análise de BIOS entrar (etapa 8)." Style="{StaticResource MutedText}" Margin="0,22,0,10"/>
+                    <TextBlock Text="{Binding BiosHeadline}" FontSize="17" FontWeight="Bold" Margin="0,18,0,6"/>
+                    <ItemsControl ItemsSource="{Binding BiosIssues}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,5,0,0">
+                                    <Border x:Name="Dot" DockPanel.Dock="Left" Width="7" Height="7" CornerRadius="3.5" Background="{StaticResource WarnBrush}" VerticalAlignment="Center" Margin="1,0,10,0"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{StaticResource Muted}" FontFamily="{StaticResource Mono}" FontSize="12.5" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Kind}" Value="bad"><Setter TargetName="Dot" Property="Background" Value="{StaticResource Bad}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="good"><Setter TargetName="Dot" Property="Background" Value="{StaticResource Ok}"/></DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Style="{StaticResource SmallGhostButton}" Content="Ver passo a passo" Command="{Binding OpenBiosCommand}" HorizontalAlignment="Left" Margin="0,14,0,0"/>
                 </StackPanel>
             </Border>
         </UniformGrid>

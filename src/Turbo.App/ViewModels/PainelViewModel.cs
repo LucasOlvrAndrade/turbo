@@ -69,6 +69,20 @@ public sealed partial class PainelViewModel : PageViewModel
     [ObservableProperty] private string _tweaksPercent = "–";
     [ObservableProperty] private double _tweaksRatio;
 
+    [ObservableProperty] private string _biosHeadline = "Analisando…";
+    public System.Collections.ObjectModel.ObservableCollection<BiosCheckViewModel> BiosIssues { get; } = [];
+
+    private async Task LoadBiosAsync()
+    {
+        var checks = Turbo.Core.Bios.BiosAnalyzer.Analyze(await Turbo.Core.Bios.BiosAnalyzer.ReadAsync());
+        var good = checks.Count(c => c.State == Turbo.Core.Bios.CheckState.Good);
+        BiosHeadline = $"{good} de {checks.Count} em ordem";
+        BiosIssues.Clear();
+        // No painel cabem três linhas: primeiro o que está errado, depois os avisos.
+        foreach (var c in checks.Where(c => c.State is Turbo.Core.Bios.CheckState.Bad or Turbo.Core.Bios.CheckState.Warn).OrderBy(c => c.State == Turbo.Core.Bios.CheckState.Bad ? 0 : 1).Take(3))
+            BiosIssues.Add(new BiosCheckViewModel(c));
+    }
+
     public PainelViewModel(IUi ui, Turbo.Core.Tweaks.TweakEngine engine)
     {
         _ui = ui;
@@ -84,6 +98,7 @@ public sealed partial class PainelViewModel : PageViewModel
         Tick();
         _timer.Start();
         _ = LoadTweaksAsync();
+        _ = LoadBiosAsync();
         try
         {
             var i = await SystemInfoReader.GetAsync();
