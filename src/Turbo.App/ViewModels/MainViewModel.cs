@@ -40,7 +40,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavHeader("SEGURANÇA"));
         Entries.Add(new NavItem("backups", "Backups", Icons.History, () => new BackupsViewModel(this, Engine)));
         Entries.Add(new NavHeader("FERRAMENTAS"));
-        Entries.Add(new NavItem("essenciais", "Apps Essenciais", Icons.Download, () => Soon("Apps Essenciais", "Instale seus aplicativos essenciais em poucos cliques", Icons.Download, "Etapa 6")));
+        Entries.Add(new NavItem("essenciais", "Apps Essenciais", Icons.Download, () => new EssenciaisViewModel(this)));
         Entries.Add(new NavItem("drivers", "Drivers", Icons.Card, () => Soon("Drivers", "Todos os componentes do PC e o driver oficial de cada um", Icons.Card, "Etapa 7")));
         Entries.Add(new NavItem("formatar", "Formatar Windows", Icons.Windows, () => Soon("Formatar Windows", "Grava o pendrive e instala o Windows já configurado", Icons.Windows, "Etapa 10")));
     }

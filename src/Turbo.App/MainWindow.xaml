@@ -48,6 +48,10 @@
             <views:SistemaView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:EssenciaisViewModel}">
+            <views:EssenciaisView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
             <Border Style="{StaticResource CardBorder}" Padding="44" VerticalAlignment="Top">
                 <StackPanel HorizontalAlignment="Center">
