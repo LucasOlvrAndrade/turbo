@@ -1,0 +1,76 @@
+<UserControl x:Class="Turbo.App.Views.JogosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="22">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Style="{StaticResource IconBoxLarge}"><c:Icon Data="{x:Static c:Icons.Gamepad}" Foreground="{StaticResource Accent}"/></Border>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Abrir Otimizações" Command="{Binding OpenTweaksCommand}" Height="42" MinWidth="180" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Procurar de novo" Command="{Binding LoadCommand}" Height="42" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <StackPanel Margin="14,0" VerticalAlignment="Center">
+                    <TextBlock Text="Perfil por jogo" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock Style="{StaticResource MutedText}" FontSize="13" LineHeight="19" Margin="0,3,0,0"
+                               Text="Cada jogo ganha preferências próprias do Windows. Os ajustes de sistema (energia, rede, latência) ficam em Otimizações, no perfil Competitivo. Nenhum arquivo do jogo é alterado."/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <TextBlock Text="Procurando jogos na Steam, Epic Games e Riot…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,44" Visibility="{Binding Loading, Converter={StaticResource BoolVis}}"/>
+
+        <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="28" Visibility="{Binding Empty, Converter={StaticResource BoolVis}}">
+            <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="Nenhum jogo encontrado" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <TextBlock Text="O Turbo procura nas bibliotecas da Steam, da Epic Games e da Riot. Instale um launcher e um jogo, depois clique em Procurar de novo." Style="{StaticResource MutedText}" TextAlignment="Center" MaxWidth="520" Margin="0,8,0,16"/>
+                <Button Style="{StaticResource GhostButton}" Content="Instalar um launcher" Command="{Binding OpenAppsCommand}" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding Games}" Margin="0,16,-16,0" Focusable="False">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,16,16">
+                        <StackPanel>
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Left" Width="38" Height="38">
+                                    <Border Style="{StaticResource Avatar}"><TextBlock Text="{Binding Initial}" FontWeight="ExtraBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border Style="{StaticResource Avatar}" Visibility="{Binding HasIcon, Converter={StaticResource BoolVis}}"><Image Source="{Binding Icon}" Width="24" Height="24"/></Border>
+                                </Grid>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Margin="10,0,0,0" Visibility="{Binding Competitive, Converter={StaticResource BoolVis}}"><TextBlock Text="COMPETITIVO"/></Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding ExePath}">
+                                        <Run Text="{Binding Source, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding ExeLine, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,4"/>
+                            <DockPanel Margin="0,10,0,0" IsEnabled="{Binding HasExe}">
+                                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Gpu}" AutomationProperties.Name="GPU de alto desempenho" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock Text="GPU de alto desempenho" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Sempre na placa de vídeo mais forte" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <DockPanel Margin="0,12,0,0" IsEnabled="{Binding HasExe}">
+                                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Fullscreen}" AutomationProperties.Name="Sem otimizações de tela inteira" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock Text="Sem otimizações de tela inteira" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Tela cheia exclusiva, com menos latência" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <Button x:Name="Apply" Style="{StaticResource SmallGhostButton}" Content="Aplicar perfil completo" Command="{Binding ApplyProfileCommand}" IsEnabled="{Binding HasExe}" HorizontalAlignment="Left" Margin="0,16,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding AllOn}" Value="True"><Setter TargetName="Apply" Property="Content" Value="Remover perfil"/></DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

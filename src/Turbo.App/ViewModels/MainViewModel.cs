@@ -34,7 +34,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => new PainelViewModel(this, Engine)));
         Entries.Add(new NavHeader("DESEMPENHO"));
         Entries.Add(new NavItem("otimizacoes", "Otimizações", Icons.Bolt, () => new OtimizacoesViewModel(this, Engine)));
-        Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => Soon("Jogos", "Perfis prontos para cada jogo instalado", Icons.Gamepad, "Etapa 9")));
+        Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
         Entries.Add(new NavItem("bios", "BIOS", Icons.Chip, () => new BiosViewModel(this)));
         Entries.Add(new NavItem("sistema", "Sistema", Icons.Monitor, () => new SistemaViewModel(this)));
         Entries.Add(new NavHeader("SEGURANÇA"));
@@ -43,6 +43,9 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavItem("essenciais", "Apps Essenciais", Icons.Download, () => new EssenciaisViewModel(this)));
         Entries.Add(new NavItem("drivers", "Drivers", Icons.Card, () => new DriversViewModel(this)));
         Entries.Add(new NavItem("formatar", "Formatar Windows", Icons.Windows, () => Soon("Formatar Windows", "Grava o pendrive e instala o Windows já configurado", Icons.Windows, "Etapa 10")));
+
+        // Os ajustes por jogo precisam existir no motor desde o início, para aparecerem em Backups antes de a tela Jogos ser aberta.
+        _ = Task.Run(() => Engine.Register(Turbo.Core.Games.GameLibrary.Detect().SelectMany(Turbo.Core.Games.GameLibrary.Tweaks)));
     }
 
     [RelayCommand]

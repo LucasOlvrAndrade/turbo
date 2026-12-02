@@ -82,13 +82,23 @@ public sealed class TweakEngine(TweakContext context, TweakStore store, IReadOnl
 
     public void Register(IEnumerable<Tweak> extra)
     {
-        foreach (var t in extra) _extra[t.Id] = t;
+        lock (_extra)
+            foreach (var t in extra) _extra[t.Id] = t;
     }
 
-    private Tweak? Find(string id) => Tweaks.FirstOrDefault(x => x.Id == id) ?? _extra.GetValueOrDefault(id);
+    private Tweak? Find(string id)
+    {
+        if (Tweaks.FirstOrDefault(x => x.Id == id) is { } t) return t;
+        lock (_extra) return _extra.GetValueOrDefault(id);
+    }
 
     /// <summary>Estado do catálogo mais os ajustes registrados em tempo de execução.</summary>
-    public IReadOnlyList<TweakStatus> GetAllStatus() => [.. Tweaks.Select(Status), .. _extra.Values.Select(Status)];
+    public IReadOnlyList<TweakStatus> GetAllStatus()
+    {
+        Tweak[] extra;
+        lock (_extra) extra = [.. _extra.Values];
+        return [.. Tweaks.Select(Status), .. extra.Select(Status)];
+    }
 
     private static string Explain(Exception e) => e switch
     {

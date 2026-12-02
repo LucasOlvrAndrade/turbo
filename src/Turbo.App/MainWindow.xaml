@@ -60,6 +60,10 @@
             <views:BiosView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:JogosViewModel}">
+            <views:JogosView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
             <Border Style="{StaticResource CardBorder}" Padding="44" VerticalAlignment="Top">
                 <StackPanel HorizontalAlignment="Center">
