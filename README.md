@@ -19,6 +19,14 @@ dotnet run --project src/Turbo.App
 
 Em Debug o app abre como usuário comum. A versão Release sempre pede administrador (necessário para ajustes de sistema).
 
+## Instalador
+
+```
+tools\release.ps1
+```
+
+Publica o app em Release com o .NET embutido e monta `dist\Turbo-Setup-<versão>.exe` com o Inno Setup 6 (`winget install JRSoftware.InnoSetup`). O instalador pronto fica nas Releases do repositório. Como o executável não é assinado, o Windows mostra o aviso do SmartScreen na primeira execução.
+
 ## Testes
 
 ```
@@ -32,7 +40,10 @@ Turbo.slnx
 src/Turbo.App/     interface WPF (Views, ViewModels, Controls, Themes, Assets)
 src/Turbo.Core/    regras, sem interface
 tests/             testes do Turbo.Core
+installer/         script do Inno Setup
+tools/             scripts de build, verificação e release
 design/            imagem original da turbina usada na marca
+iso/               ISOs do Windows para a tela Formatar (fora do git)
 ```
 
 ## Andamento
@@ -40,7 +51,7 @@ design/            imagem original da turbina usada na marca
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1 | Estrutura, tema e navegação | Feito |
-| 2 | Painel | Feito (o resumo de BIOS entra na etapa 8) |
+| 2 | Painel | Feito |
 | 3 | Motor de ajustes e Otimizações | Feito |
 | 4 | Backups | Feito |
 | 5 | Sistema: Limpeza (com agendamento), Inicialização, Apps do Windows | Feito |
@@ -49,11 +60,30 @@ design/            imagem original da turbina usada na marca
 | 8 | BIOS passo a passo | Feito |
 | 9 | Perfis por jogo | Feito |
 | 10 | Formatar Windows | Feito |
-| 11 | Instalador | A fazer |
+| 11 | Instalador | Feito |
+
+## O que cada tela altera no sistema
+
+| Tela | Altera | Como desfazer |
+|---|---|---|
+| Otimizações, Jogos | Registro, serviços, plano de energia, BCD | Backups guarda o valor anterior de cada ajuste |
+| Sistema | Apaga temporários, liga/desliga inicialização, remove apps da Store | Inicialização é reversível; apps voltam pela Store |
+| Apps Essenciais | Instala pelo winget | Desinstalar pelo Windows |
+| Drivers | Nada: só lista e abre o link oficial do fabricante | – |
+| BIOS | Nada: só lê e orienta. Nenhuma configuração de firmware é gravada | – |
+| Formatar Windows | Apaga somente o pendrive escolhido | – |
+
+Na tela Formatar, o arquivo de respostas nunca define disco: onde instalar o Windows é escolhido no instalador.
+
+## Limites da verificação
+
+Cobertos por testes automatizados e por captura de tela: leitura de estado, catálogo, análise de BIOS, inventário e pesquisa de drivers, geração do arquivo de respostas e as conferências de segurança do gravador de pendrive.
+
+Não exercitados em máquina real até aqui: aplicar ajustes que exigem administrador, a gravação do pendrive e a instalação do Windows a partir dele, e os cartões de jogo com jogos instalados. Teste primeiro em uma máquina virtual ou em um PC sem dados importantes.
 
 ## Verificação visual
 
-`Turbo.exe --page <id> --shot <arquivo.png>` abre numa tela, salva uma captura e fecha. Ids: `painel`, `otimizacoes`, `jogos`, `bios`, `sistema`, `backups`, `essenciais`, `drivers`, `formatar`.
+`Turbo.exe --page <id> --shot <arquivo.png>` abre numa tela, salva uma captura e fecha. Ids: `painel`, `otimizacoes`, `jogos`, `bios`, `sistema`, `backups`, `essenciais`, `drivers`, `formatar`. Subseções: `sistema:apps`, `drivers:buscar`, `formatar:3`.
 
 ## Observação sobre a marca
 
