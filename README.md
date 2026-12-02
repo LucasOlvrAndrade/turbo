@@ -48,7 +48,7 @@ design/            imagem original da turbina usada na marca
 | 7 | Drivers (inventário e busca nos fabricantes) | Feito |
 | 8 | BIOS passo a passo | Feito |
 | 9 | Perfis por jogo | Feito |
-| 10 | Formatar Windows | A fazer |
+| 10 | Formatar Windows | Feito |
 | 11 | Instalador | A fazer |
 
 ## Verificação visual

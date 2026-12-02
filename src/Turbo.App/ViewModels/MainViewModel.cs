@@ -27,9 +27,6 @@ public sealed partial class MainViewModel : ObservableObject, IUi
 
     public MainViewModel()
     {
-        static PageViewModel Soon(string title, string subtitle, System.Windows.Media.Geometry icon, string stage) =>
-            new PlaceholderPageViewModel(title, subtitle, icon, stage);
-
         Entries.Add(new NavHeader("GERAL"));
         Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => new PainelViewModel(this, Engine)));
         Entries.Add(new NavHeader("DESEMPENHO"));
@@ -42,7 +39,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavHeader("FERRAMENTAS"));
         Entries.Add(new NavItem("essenciais", "Apps Essenciais", Icons.Download, () => new EssenciaisViewModel(this)));
         Entries.Add(new NavItem("drivers", "Drivers", Icons.Card, () => new DriversViewModel(this)));
-        Entries.Add(new NavItem("formatar", "Formatar Windows", Icons.Windows, () => Soon("Formatar Windows", "Grava o pendrive e instala o Windows já configurado", Icons.Windows, "Etapa 10")));
+        Entries.Add(new NavItem("formatar", "Formatar Windows", Icons.Windows, () => new FormatarViewModel(this)));
 
         // Os ajustes por jogo precisam existir no motor desde o início, para aparecerem em Backups antes de a tela Jogos ser aberta.
         _ = Task.Run(() => Engine.Register(Turbo.Core.Games.GameLibrary.Detect().SelectMany(Turbo.Core.Games.GameLibrary.Tweaks)));

@@ -1,0 +1,257 @@
+<UserControl x:Class="Turbo.App.Views.FormatarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <!-- cartão clicável de escolha única (ISO ou pendrive) -->
+        <Style x:Key="Pick" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="14" Padding="16,14">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Card2}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource AccentSoft}"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="StepPill" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Card}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="TextElement.Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="FieldHint" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- etapas -->
+        <UniformGrid Rows="1" Margin="0,0,-10,0" Visibility="{Binding ShowFooter, Converter={StaticResource BoolVis}}">
+            <Border x:Name="S1"><Border.Style><Style TargetType="Border" BasedOn="{StaticResource StepPill}"><Style.Triggers><DataTrigger Binding="{Binding IsStep1}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/><Setter Property="Background" Value="{StaticResource AccentSoft}"/><Setter Property="TextElement.Foreground" Value="{StaticResource Text}"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="1 · Versão"/></Border>
+            <Border><Border.Style><Style TargetType="Border" BasedOn="{StaticResource StepPill}"><Style.Triggers><DataTrigger Binding="{Binding IsStep2}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/><Setter Property="Background" Value="{StaticResource AccentSoft}"/><Setter Property="TextElement.Foreground" Value="{StaticResource Text}"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="2 · Pendrive"/></Border>
+            <Border><Border.Style><Style TargetType="Border" BasedOn="{StaticResource StepPill}"><Style.Triggers><DataTrigger Binding="{Binding IsStep3}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/><Setter Property="Background" Value="{StaticResource AccentSoft}"/><Setter Property="TextElement.Foreground" Value="{StaticResource Text}"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="3 · Opções"/></Border>
+            <Border><Border.Style><Style TargetType="Border" BasedOn="{StaticResource StepPill}"><Style.Triggers><DataTrigger Binding="{Binding IsStep4}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/><Setter Property="Background" Value="{StaticResource AccentSoft}"/><Setter Property="TextElement.Foreground" Value="{StaticResource Text}"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="4 · Revisão"/></Border>
+        </UniformGrid>
+
+        <!-- ================= 1. versão ================= -->
+        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsStep1, Converter={StaticResource BoolVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Procurar arquivo…" Command="{Binding BrowseIsoCommand}" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Atualizar" Command="{Binding RefreshIsosCommand}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="Qual Windows instalar?" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource FieldHint}"><Run Text="ISOs encontradas em "/><Run Text="{Binding IsoFolder, Mode=OneWay}"/><Run Text=" e em Downloads."/></TextBlock>
+                </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0" Padding="24" Visibility="{Binding NoIsos, Converter={StaticResource BoolVis}}">
+                <TextBlock Style="{StaticResource MutedText}" TextAlignment="Center" Text="Nenhuma ISO encontrada. Baixe a ISO oficial em microsoft.com/software-download, coloque na pasta acima e clique em Atualizar, ou use Procurar arquivo."/>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Isos}" Margin="0,14,0,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource Pick}" Margin="0,0,0,10" Command="{Binding DataContext.SelectIsoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Windows}" Foreground="{StaticResource Accent}"/></Border>
+                                <c:Icon DockPanel.Dock="Right" Data="{x:Static c:Icons.Check}" Foreground="{StaticResource Accent2}" VerticalAlignment="Center" Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}"/>
+                                <StackPanel Margin="14,0" VerticalAlignment="Center">
+                                    <TextBlock FontSize="15.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"><Run Text="{Binding Version, Mode=OneWay}"/><Run Text="  ·  " Foreground="{StaticResource Dim}"/><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Normal"/></TextBlock>
+                                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- ================= 2. pendrive ================= -->
+        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsStep2, Converter={StaticResource BoolVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Atualizar lista" Command="{Binding RefreshDisksCommand}" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="Em qual pendrive gravar?" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource FieldHint}" Text="Só aparecem unidades USB. Mínimo de 8 GB. Tudo o que estiver no pendrive será apagado."/>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock Text="Procurando pendrives…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,36" Visibility="{Binding DisksLoading, Converter={StaticResource BoolVis}}"/>
+            <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0" Padding="24" Visibility="{Binding NoDisks, Converter={StaticResource BoolVis}}">
+                <TextBlock Style="{StaticResource MutedText}" TextAlignment="Center" Text="Nenhum pendrive conectado. Conecte um de 8 GB ou mais e clique em Atualizar lista."/>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Disks}" Margin="0,14,0,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource Pick}" Margin="0,0,0,10" IsEnabled="{Binding Usable}" Command="{Binding DataContext.SelectDiskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Style="{StaticResource IconBox}"><c:Icon Data="{x:Static c:Icons.Disk}" Foreground="{StaticResource Accent}"/></Border>
+                                <c:Icon DockPanel.Dock="Right" Data="{x:Static c:Icons.Check}" Foreground="{StaticResource Accent2}" VerticalAlignment="Center" Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}"/>
+                                <StackPanel Margin="14,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="15.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding Problem}" Foreground="{StaticResource WarnBrush}" FontSize="12.5" Margin="0,3,0,0" Visibility="{Binding HasProblem, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- ================= 3. opções ================= -->
+        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsStep3, Converter={StaticResource BoolVis}}">
+            <TextBlock Text="Como o Windows deve vir configurado?" Style="{StaticResource H2}"/>
+            <TextBlock Style="{StaticResource FieldHint}" Text="Estas respostas vão no pendrive e pulam as perguntas do instalador. Idioma: Português (Brasil)."/>
+            <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBox DockPanel.Dock="Right" Style="{StaticResource BoxTextBox}" Width="260" MaxLength="20" Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome da conta"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Nome da conta local" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Style="{StaticResource FieldHint}" Text="Administrador, criada sem senha. Defina a senha depois, no Windows."/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="4" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="edition" Content="Escolher na instalação" Command="{Binding SetEditionCommand}" CommandParameter="">
+                                    <RadioButton.IsChecked><Binding Path="Edition" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter=""/></RadioButton.IsChecked>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="edition" Content="Home" Command="{Binding SetEditionCommand}" CommandParameter="home">
+                                    <RadioButton.IsChecked><Binding Path="Edition" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="home"/></RadioButton.IsChecked>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="edition" Content="Pro" Command="{Binding SetEditionCommand}" CommandParameter="pro">
+                                    <RadioButton.IsChecked><Binding Path="Edition" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="pro"/></RadioButton.IsChecked>
+                                </RadioButton>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Edição" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Style="{StaticResource FieldHint}" Text="Home e Pro usam a chave genérica de instalação: a ativação continua sendo a da sua licença."/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="4" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="kbd" Content="ABNT2" Command="{Binding SetKeyboardCommand}" CommandParameter="abnt2">
+                                    <RadioButton.IsChecked><Binding Path="Keyboard" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="abnt2"/></RadioButton.IsChecked>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="kbd" Content="ABNT" Command="{Binding SetKeyboardCommand}" CommandParameter="abnt">
+                                    <RadioButton.IsChecked><Binding Path="Keyboard" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="abnt"/></RadioButton.IsChecked>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Tab}" FontSize="13" GroupName="kbd" Content="EUA Internacional" Command="{Binding SetKeyboardCommand}" CommandParameter="us-intl">
+                                    <RadioButton.IsChecked><Binding Path="Keyboard" Mode="OneWay" Converter="{x:Static c:EqualsConverter.Instance}" ConverterParameter="us-intl"/></RadioButton.IsChecked>
+                                </RadioButton>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Teclado" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Style="{StaticResource FieldHint}" Text="ABNT2 é o teclado brasileiro com Ç."/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
+                    <DockPanel>
+                        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding MinimalPrivacy}" AutomationProperties.Name="Privacidade no mínimo" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Telemetria e sugestões no mínimo" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Style="{StaticResource FieldHint}" Text="Responde &quot;não&quot; às telas de privacidade da primeira inicialização."/>
+                        </StackPanel>
+                    </DockPanel>
+                    <StackPanel Visibility="{Binding IsWindows11, Converter={StaticResource BoolVis}}">
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
+                        <DockPanel>
+                            <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Bypass}" AutomationProperties.Name="Ignorar requisitos do Windows 11" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Ignorar os requisitos do Windows 11" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Para PCs sem TPM 2.0, Secure Boot ou com processador antigo. A Microsoft não garante atualizações nesses PCs."/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- ================= 4. revisão ================= -->
+        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsStep4, Converter={StaticResource BoolVis}}">
+            <TextBlock Text="Confira antes de gravar" Style="{StaticResource H2}"/>
+            <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
+                <ItemsControl ItemsSource="{Binding Review}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,7">
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" Foreground="{StaticResource Muted}" Width="230"/>
+                                <TextBlock Text="{Binding Value}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <Border Style="{StaticResource CardBorder}" Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource WarnLine}" Margin="0,12,0,0">
+                <DockPanel>
+                    <c:Icon DockPanel.Dock="Left" Data="{x:Static c:Icons.Warn}" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Top" Margin="0,2,12,0"/>
+                    <TextBlock Foreground="{StaticResource WarnBrush}" FontSize="13" LineHeight="19" TextWrapping="Wrap"
+                               Text="O Turbo apaga somente o pendrive. Formatar o PC apaga os arquivos do disco que você escolher no instalador do Windows: faça backup do que importa antes de iniciar pelo pendrive."/>
+                </DockPanel>
+            </Border>
+            <TextBlock Text="Gravar o pendrive exige abrir o Turbo como administrador." Foreground="{StaticResource WarnBrush}" FontSize="13" Margin="0,12,0,0" Visibility="{Binding NotAdmin, Converter={StaticResource BoolVis}}"/>
+        </StackPanel>
+
+        <!-- ================= pronto ================= -->
+        <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="26" Visibility="{Binding IsDone, Converter={StaticResource BoolVis}}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border Style="{StaticResource IconBoxLarge}"><c:Icon Data="{x:Static c:Icons.Check}" Foreground="{StaticResource Ok}"/></Border>
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="18" FontWeight="Bold"><Run Text="Pendrive pronto em "/><Run Text="{Binding DoneDrive, Mode=OneWay}"/></TextBlock>
+                        <TextBlock Text="Agora é com o instalador do Windows." Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+                <Border Height="1" Background="{StaticResource Line}" Margin="0,18"/>
+                <TextBlock Style="{StaticResource MutedText}" LineHeight="23" FontSize="14">
+                    <Run Text="1. Faça backup dos seus arquivos: a instalação apaga o disco escolhido."/><LineBreak/>
+                    <Run Text="2. Reinicie com o pendrive conectado e abra o menu de boot (F12, F11, F8 ou Esc, conforme a placa)."/><LineBreak/>
+                    <Run Text="3. Escolha o pendrive. O instalador abre já em português e pula as perguntas respondidas aqui."/><LineBreak/>
+                    <Run Text="4. Na tela de discos, escolha onde instalar. É a única decisão que fica com você."/><LineBreak/>
+                    <Run Text="5. Ao terminar, abra o Turbo no Windows novo: Drivers, Otimizações e Apps Essenciais."/>
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                    <Button Style="{StaticResource GhostButton}" Content="Ver tecla da BIOS" Command="{Binding OpenBiosCommand}"/>
+                    <Button Style="{StaticResource GhostButton}" Content="Gravar outro pendrive" Command="{Binding RestartCommand}" Margin="10,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- rodapé -->
+        <DockPanel Margin="0,18,0,0" Visibility="{Binding ShowFooter, Converter={StaticResource BoolVis}}">
+            <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="Apagar pendrive e gravar" Command="{Binding WriteCommand}" IsEnabled="{Binding IsAdmin}" Height="42" MinWidth="220" Visibility="{Binding ShowWrite, Converter={StaticResource BoolVis}}"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Continuar" Command="{Binding NextCommand}" Height="42" MinWidth="160" Visibility="{Binding ShowNext, Converter={StaticResource BoolVis}}"/>
+            <Button Style="{StaticResource GhostButton}" Content="Voltar" Command="{Binding BackCommand}" Height="42" HorizontalAlignment="Left" Visibility="{Binding CanGoBack, Converter={StaticResource BoolVis}}"/>
+        </DockPanel>
+    </StackPanel>
+</UserControl>
