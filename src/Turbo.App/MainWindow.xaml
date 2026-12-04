@@ -113,7 +113,7 @@
                         </LinearGradientBrush>
                     </TextBlock.Foreground>
                 </TextBlock>
-                <Image Source="{StaticResource TurbineLogo}" Height="60" Margin="3,0,0,18" VerticalAlignment="Bottom"/>
+                <Image Source="/Assets/turbine.png" Height="60" Margin="3,0,0,18" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality"/>
             </StackPanel>
 
             <StackPanel DockPanel.Dock="Bottom" Margin="4,10,4,0">
