@@ -61,12 +61,16 @@ iso/               ISOs do Windows para a tela Formatar (fora do git)
 | 9 | Perfis por jogo | Feito |
 | 10 | Formatar Windows | Feito |
 | 11 | Instalador | Feito |
+| 12 | Medição (teste de antes e depois) | Feito |
+| 13 | Rede: DNS mais rápido e latência até os servidores | Feito |
 
 ## O que cada tela altera no sistema
 
 | Tela | Altera | Como desfazer |
 |---|---|---|
 | Otimizações, Jogos | Registro, serviços, plano de energia, BCD | Backups guarda o valor anterior de cada ajuste |
+| Rede | DNS IPv4 das conexões com IP (só quando você escolhe um) | "Voltar ao DNS anterior" ou Backups devolvem o DNS de cada conexão |
+| Medição | Nada: só mede e guarda o histórico | – |
 | Sistema | Apaga temporários, liga/desliga inicialização, remove apps da Store | Inicialização é reversível; apps voltam pela Store |
 | Apps Essenciais | Instala pelo winget | Desinstalar pelo Windows |
 | Drivers | Nada: só lista e abre o link oficial do fabricante | – |

@@ -39,6 +39,7 @@ public static class Icons
     public static Geometry Files { get; } = G("M8 3h9l3 3v12H8zM4 7v14h12");
     public static Geometry Lock { get; } = G("M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3");
     public static Geometry Gauge { get; } = G("M4 18a9 9 0 1 1 16 0M12 14l4-5M12 14h.01");
+    public static Geometry Globe { get; } = G("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18");
     public static Geometry Pulse { get; } = G("M2 12h4l3-8 5 16 3-8h5");
     public static Geometry Minimize { get; } = G("M5 12h14");
     public static Geometry Maximize { get; } = G("M6 6h12v12H6z");

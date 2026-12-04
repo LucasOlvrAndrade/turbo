@@ -68,6 +68,10 @@
             <views:FormatarView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:RedeViewModel}">
+            <views:RedeView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:MedicaoViewModel}">
             <views:MedicaoView/>
         </DataTemplate>
