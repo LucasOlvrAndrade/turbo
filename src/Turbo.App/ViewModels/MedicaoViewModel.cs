@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Turbo.App.Controls;
 using Turbo.Core.Bench;
+using Turbo.Core.Fps;
 using Turbo.Core.Tweaks;
 
 namespace Turbo.App.ViewModels;
@@ -41,6 +42,44 @@ public sealed partial class BenchRunViewModel(BenchResult result, bool isReferen
     [RelayCommand] private Task Delete() => owner.Delete(this);
 }
 
+public sealed partial class FpsRowViewModel(FpsSession s, FpsSession? previous, MedicaoViewModel owner)
+{
+    private static readonly CultureInfo Br = CultureInfo.GetCultureInfo("pt-BR");
+
+    public FpsSession Session { get; } = s;
+    public string Game => Session.Game;
+    public string When { get; } = s.At.ToString("dd/MM HH:mm") + " · " + Duration(s.Stats.Seconds);
+    public string Tags { get; } = string.Join(" · ", new[]
+    {
+        s.Boost ? "Modo Jogo ligado" : null,
+        s.Tweaks.Count switch { 0 => "sem ajustes", 1 => "1 ajuste", var n => $"{n} ajustes" },
+        s.Auto ? "automática" : null,
+    }.Where(x => x is not null));
+    public string Average { get; } = s.Stats.Average.ToString("0", Br);
+    public string Low1 { get; } = s.Stats.Low1.ToString("0", Br);
+    public string Low01 { get; } = s.Stats.Low01.ToString("0", Br);
+    public string Stutters { get; } = s.Stats.Stutters.ToString(Br);
+
+    /// <summary>Diferença do FPS médio para a gravação anterior do mesmo jogo.</summary>
+    public string Delta { get; } = previous is null ? "primeira" : Percent(s.Stats.Average, previous.Stats.Average);
+    public string DeltaHint { get; } = previous is null
+        ? "Primeira gravação deste jogo: as próximas são comparadas com a anterior."
+        : $"Comparado com {previous.At:dd/MM HH:mm}: média {previous.Stats.Average.ToString("0", Br)} → {s.Stats.Average.ToString("0", Br)}, "
+          + $"1% baixo {previous.Stats.Low1.ToString("0", Br)} → {s.Stats.Low1.ToString("0", Br)}. Mesmo mapa e mesma cena dão a comparação mais justa.";
+    /// <summary>"better", "worse" ou "same" (variação de até 3%, normal entre duas partidas).</summary>
+    public string Kind { get; } = previous is null ? "same" : (s.Stats.Average / previous.Stats.Average - 1) switch { > 0.03 => "better", < -0.03 => "worse", _ => "same" };
+
+    private static string Percent(double now, double before)
+    {
+        var p = (now / before - 1) * 100;
+        return Math.Abs(p) < 0.5 ? "igual" : (p > 0 ? "+" : "−") + Math.Abs(p).ToString("0.0", Br) + "%";
+    }
+
+    private static string Duration(double seconds) => seconds < 90 ? $"{seconds:0} s" : $"{seconds / 60:0} min";
+
+    [RelayCommand] private Task Delete() => owner.DeleteFps(this);
+}
+
 /// <summary>Tela Medição: teste de antes e depois, para saber o que os ajustes mudaram de verdade neste PC.</summary>
 public sealed partial class MedicaoViewModel : PageViewModel
 {
@@ -61,10 +100,19 @@ public sealed partial class MedicaoViewModel : PageViewModel
 
     public bool Idle => !Running;
 
-    public MedicaoViewModel(IUi ui, TweakEngine engine)
+    public FpsService Fps { get; }
+    public ObservableCollection<FpsRowViewModel> FpsRows { get; } = [];
+    [ObservableProperty] private bool _noFps = true;
+    [ObservableProperty] private int _fpsSeconds = 60;
+    public bool ToolMissing { get; } = !FpsRecorder.Available;
+
+    public MedicaoViewModel(IUi ui, TweakEngine engine, FpsService fps)
     {
         _ui = ui;
         _engine = engine;
+        Fps = fps;
+        fps.Changed += RebuildFps;
+        RebuildFps();
         Title = "Medição";
         Subtitle = "Teste de antes e depois dos ajustes";
         Icon = Icons.Gauge;
@@ -135,6 +183,24 @@ public sealed partial class MedicaoViewModel : PageViewModel
         {
             Running = false;
         }
+    }
+
+    private void RebuildFps()
+    {
+        FpsRows.Clear();
+        foreach (var s in Fps.History.Sessions.OrderByDescending(s => s.At).Take(50))
+            FpsRows.Add(new FpsRowViewModel(s, Fps.History.Previous(s), this));
+        NoFps = FpsRows.Count == 0;
+    }
+
+    [RelayCommand] private void SetFpsSeconds(string seconds) => FpsSeconds = int.Parse(seconds, CultureInfo.InvariantCulture);
+    [RelayCommand] private Task RecordFps() => Fps.RecordRunning(FpsSeconds);
+    [RelayCommand] private void StopFps() => Fps.Stop();
+
+    internal async Task DeleteFps(FpsRowViewModel row)
+    {
+        if (!await _ui.Confirm("Excluir gravação", $"Excluir a gravação de {row.Game} ({row.When})?", "Excluir", danger: true)) return;
+        Fps.Delete(row.Session);
     }
 
     internal void SetReference(BenchRunViewModel run)

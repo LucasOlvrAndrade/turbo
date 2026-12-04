@@ -32,4 +32,10 @@
     <Resource Include="Assets\turbine.png" />
   </ItemGroup>
 
+  <!-- PresentMon (Intel, MIT): grava o FPS dos jogos na tela Medição. Vai junto do app, com as licenças. -->
+  <ItemGroup>
+    <None Include="..\..\third_party\presentmon\PresentMon.exe;..\..\third_party\presentmon\LICENSE.txt;..\..\third_party\presentmon\THIRD_PARTY.txt"
+          LinkBase="presentmon" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

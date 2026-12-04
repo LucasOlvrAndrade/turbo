@@ -44,7 +44,17 @@ public partial class App : Application
         vm.Navigate(parts[0]);
         if (parts.Length == 2) vm.Current?.OpenSection(parts[1]);
 
-        if (shot is not null) _ = CaptureAndExitAsync(window, shot, ArgValue(e.Args, "--wait"));
+        if (shot is not null) _ = CaptureAndExitAsync(window, shot, ArgValue(e.Args, "--wait"), ArgValue(e.Args, "--scroll") == "end");
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T t) yield return t;
+            foreach (var d in Descendants<T>(child)) yield return d;
+        }
     }
 
     private static string? ArgValue(string[] args, string name)
@@ -53,9 +63,15 @@ public partial class App : Application
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
-    private async Task CaptureAndExitAsync(Window window, string file, string? waitMs)
+    private async Task CaptureAndExitAsync(Window window, string file, string? waitMs, bool scrollToEnd)
     {
         await Task.Delay(int.TryParse(waitMs, out var ms) ? ms : 1500);
+        // --scroll end: rola a tela até o fim, para capturar a parte de baixo de telas longas.
+        if (scrollToEnd && Descendants<System.Windows.Controls.ScrollViewer>(window).MaxBy(v => v.ExtentHeight) is { } viewer)
+        {
+            viewer.ScrollToEnd();
+            await Task.Delay(400);
+        }
         var root = (FrameworkElement)window.Content;
         var dpi = VisualTreeHelper.GetDpi(root);
         var bmp = new RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);

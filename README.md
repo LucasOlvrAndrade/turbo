@@ -44,6 +44,7 @@ installer/         script do Inno Setup
 tools/             scripts de build, verificação e release
 design/            imagem original da turbina usada na marca
 iso/               ISOs do Windows para a tela Formatar (fora do git)
+third_party/       PresentMon 2.6.0 da Intel (MIT), com as licenças
 ```
 
 ## Andamento
@@ -66,6 +67,7 @@ iso/               ISOs do Windows para a tela Formatar (fora do git)
 | 14 | Prioridade alta de CPU por jogo | Feito |
 | 15 | Modo MSI na placa de vídeo | Feito |
 | 16 | Modo Jogo: fecha programas, pausa serviços e libera memória durante a partida | Feito |
+| 17 | FPS nos jogos (PresentMon): gravação manual ou automática, com 1% e 0,1% baixos | Feito |
 
 ## O que cada tela altera no sistema
 
@@ -74,7 +76,7 @@ iso/               ISOs do Windows para a tela Formatar (fora do git)
 | Otimizações, Jogos | Registro, serviços, plano de energia, BCD | Backups guarda o valor anterior de cada ajuste |
 | Modo Jogo | Fecha os programas escolhidos, para Windows Update/Otimização de Entrega/Indexação e esvazia a memória em espera, só enquanto está ativo | "Desativar" religa os serviços e reabre os programas; o estado fica em boost.json mesmo se o Turbo fechar |
 | Rede | DNS IPv4 das conexões com IP (só quando você escolhe um) | "Voltar ao DNS anterior" ou Backups devolvem o DNS de cada conexão |
-| Medição | Nada: só mede e guarda o histórico | – |
+| Medição | Nada: só mede e guarda o histórico. O FPS é lido pelo PresentMon dos eventos do próprio Windows, sem tocar no jogo | – |
 | Sistema | Apaga temporários, liga/desliga inicialização, remove apps da Store | Inicialização é reversível; apps voltam pela Store |
 | Apps Essenciais | Instala pelo winget | Desinstalar pelo Windows |
 | Drivers | Nada: só lista e abre o link oficial do fabricante | – |

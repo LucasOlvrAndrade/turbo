@@ -25,8 +25,12 @@ public sealed partial class MainViewModel : ObservableObject, IUi
     /// <summary>Um único motor de ajustes para todas as telas.</summary>
     public TweakEngine Engine { get; } = new(TweakContext.Windows(), new TweakStore());
 
+    /// <summary>Gravação de FPS (manual e automática), ativa enquanto o Turbo estiver aberto.</summary>
+    public FpsService Fps { get; }
+
     public MainViewModel()
     {
+        Fps = new FpsService(this, Engine);
         Entries.Add(new NavHeader("GERAL"));
         Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => new PainelViewModel(this, Engine)));
         Entries.Add(new NavHeader("DESEMPENHO"));
@@ -34,7 +38,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavItem("modojogo", "Modo Jogo", Icons.Rocket, () => new ModoJogoViewModel(this)));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
         Entries.Add(new NavItem("rede", "Rede", Icons.Globe, () => new RedeViewModel(this, Engine)));
-        Entries.Add(new NavItem("medicao", "Medição", Icons.Gauge, () => new MedicaoViewModel(this, Engine)));
+        Entries.Add(new NavItem("medicao", "Medição", Icons.Gauge, () => new MedicaoViewModel(this, Engine, Fps)));
         Entries.Add(new NavItem("bios", "BIOS", Icons.Chip, () => new BiosViewModel(this)));
         Entries.Add(new NavItem("sistema", "Sistema", Icons.Monitor, () => new SistemaViewModel(this)));
         Entries.Add(new NavHeader("SEGURANÇA"));
@@ -48,7 +52,13 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Engine.Register(Turbo.Core.Net.DnsProviders.Tweaks);
 
         // Os ajustes por jogo precisam existir no motor desde o início, para aparecerem em Backups antes de a tela Jogos ser aberta.
-        _ = Task.Run(() => Engine.Register(Turbo.Core.Games.GameLibrary.Detect().SelectMany(Turbo.Core.Games.GameLibrary.Tweaks)));
+        // A gravação de FPS usa a mesma lista de jogos.
+        _ = Task.Run(() =>
+        {
+            var games = Turbo.Core.Games.GameLibrary.Detect();
+            Engine.Register(games.SelectMany(Turbo.Core.Games.GameLibrary.Tweaks));
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Fps.SetGames(games));
+        });
     }
 
     [RelayCommand]

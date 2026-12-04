@@ -13,7 +13,7 @@
                 <StackPanel Margin="14,0" VerticalAlignment="Center">
                     <TextBlock Text="Antes e depois" FontSize="18" FontWeight="Bold"/>
                     <TextBlock Style="{StaticResource MutedText}" FontSize="13" LineHeight="19" Margin="0,3,0,0"
-                               Text="Feche jogos e programas pesados e espere o PC sossegar. A medição leva cerca de 20 segundos e não altera nada no sistema. Não mede FPS, que depende do jogo aberto."/>
+                               Text="Feche jogos e programas pesados e espere o PC sossegar. A medição leva cerca de 20 segundos e não altera nada no sistema. O FPS dos jogos fica mais abaixo, em FPS NOS JOGOS."/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -96,5 +96,87 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </StackPanel>
+
+        <!-- ===== FPS nos jogos (PresentMon) ===== -->
+        <c:Section Title="FPS NOS JOGOS" IconData="{x:Static c:Icons.Pulse}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="0">
+            <StackPanel>
+                <DockPanel Margin="18,16,18,14">
+                    <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Content="Gravar agora" Command="{Binding RecordFpsCommand}" Visibility="{Binding Fps.Idle, Converter={StaticResource BoolVis}}" Height="38" MinWidth="140"/>
+                        <Button Style="{StaticResource GhostButton}" Content="Parar" Command="{Binding StopFpsCommand}" Visibility="{Binding Fps.Recording, Converter={StaticResource BoolVis}}" Height="38" MinWidth="140"/>
+                    </Grid>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,-6" IsEnabled="{Binding Fps.Idle}">
+                        <RadioButton Style="{StaticResource Chip}" GroupName="fpsdur" Content="1 min" IsChecked="True" Command="{Binding SetFpsSecondsCommand}" CommandParameter="60"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="fpsdur" Content="2 min" Command="{Binding SetFpsSecondsCommand}" CommandParameter="120"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="fpsdur" Content="5 min" Command="{Binding SetFpsSecondsCommand}" CommandParameter="300"/>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Gravar uma partida" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,3,12,0" TextWrapping="Wrap"
+                                   Text="Abra o jogo, entre na partida e clique em Gravar: o Turbo grava o jogo aberto em segundo plano. Para comparar ajustes, grave sempre o mesmo mapa e a mesma cena."/>
+                    </StackPanel>
+                </DockPanel>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,13">
+                    <DockPanel>
+                        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Fps.Auto}" AutomationProperties.Name="Gravar automaticamente" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Gravar automaticamente quando um jogo abrir" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Desligado até você ligar. Grava cada partida inteira dos jogos da tela Jogos, do momento em que o jogo abre até fechar. Funciona com o Turbo aberto, mesmo minimizado." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12" Background="{StaticResource AccentSoft}" Visibility="{Binding Fps.Recording, Converter={StaticResource BoolVis}}">
+                    <DockPanel>
+                        <c:Icon DockPanel.Dock="Left" Data="{x:Static c:Icons.Pulse}" Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Fps.Status}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12" Visibility="{Binding ToolMissing, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="O PresentMon, que grava o FPS, não está na pasta do Turbo. Reinstale o Turbo." Foreground="{StaticResource WarnBrush}" FontSize="12.5"/>
+                </Border>
+
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,16" Visibility="{Binding NoFps, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="Nenhuma partida gravada ainda. As gravações aparecem aqui com o FPS médio, o 1% e o 0,1% mais baixos (o que você sente como travadinha) e a diferença para a gravação anterior do mesmo jogo." Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap"/>
+                </Border>
+                <Grid Margin="18,14,18,10">
+                    <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding NoFps}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Grid.Style>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="80"/><ColumnDefinition Width="80"/><ColumnDefinition Width="80"/><ColumnDefinition Width="84"/><ColumnDefinition Width="92"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="PARTIDA" Style="{StaticResource Kicker}"/>
+                    <TextBlock Grid.Column="1" Text="MÉDIO" Style="{StaticResource Kicker}" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Column="2" Text="1% BAIXO" Style="{StaticResource Kicker}" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Column="3" Text="0,1% BAIXO" Style="{StaticResource Kicker}" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Column="4" Text="ENGASGOS" Style="{StaticResource Kicker}" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Column="5" Text="VS ANTERIOR" Style="{StaticResource Kicker}" HorizontalAlignment="Right"/>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding FpsRows}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,11">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="80"/><ColumnDefinition Width="80"/><ColumnDefinition Width="80"/><ColumnDefinition Width="84"/><ColumnDefinition Width="92"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Game}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,12,0" TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding When, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Tags, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Average}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Low1}" FontFamily="{StaticResource Mono}" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Low01}" FontFamily="{StaticResource Mono}" FontSize="13" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Stutters}" FontFamily="{StaticResource Mono}" FontSize="13" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="Delta" Grid.Column="5" Text="{Binding Delta}" ToolTip="{Binding DeltaHint}" FontFamily="{StaticResource Mono}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Dim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="6" Style="{StaticResource SmallGhostButton}" Content="Excluir" Command="{Binding DeleteCommand}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="better"><Setter TargetName="Delta" Property="Foreground" Value="{StaticResource Ok}"/></DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="worse"><Setter TargetName="Delta" Property="Foreground" Value="{StaticResource Bad}"/></DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>
