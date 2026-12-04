@@ -32,6 +32,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavHeader("DESEMPENHO"));
         Entries.Add(new NavItem("otimizacoes", "Otimizações", Icons.Bolt, () => new OtimizacoesViewModel(this, Engine)));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
+        Entries.Add(new NavItem("medicao", "Medição", Icons.Gauge, () => new MedicaoViewModel(this, Engine)));
         Entries.Add(new NavItem("bios", "BIOS", Icons.Chip, () => new BiosViewModel(this)));
         Entries.Add(new NavItem("sistema", "Sistema", Icons.Monitor, () => new SistemaViewModel(this)));
         Entries.Add(new NavHeader("SEGURANÇA"));

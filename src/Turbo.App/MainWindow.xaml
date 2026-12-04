@@ -68,6 +68,10 @@
             <views:FormatarView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:MedicaoViewModel}">
+            <views:MedicaoView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
             <Border Style="{StaticResource CardBorder}" Padding="44" VerticalAlignment="Top">
                 <StackPanel HorizontalAlignment="Center">
