@@ -26,11 +26,15 @@ public sealed partial class GameViewModel(Game game, JogosViewModel owner) : Obs
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AllOn))] private bool _gpu;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AllOn))] private bool _fullscreen;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(AllOn))] private bool _cpu;
 
-    public bool AllOn => Gpu && Fullscreen;
+    /// <summary>A prioridade de CPU exige administrador; sem ele, o perfil completo é só GPU e tela inteira.</summary>
+    public bool AllOn => Gpu && Fullscreen && (Cpu || !owner.IsAdmin);
+    public bool AnyOn => Gpu || Fullscreen || Cpu;
 
     partial void OnGpuChanged(bool value) { if (!Quiet) owner.Toggle(this, GameLibrary.GpuSuffix, value); }
     partial void OnFullscreenChanged(bool value) { if (!Quiet) owner.Toggle(this, GameLibrary.FullscreenSuffix, value); }
+    partial void OnCpuChanged(bool value) { if (!Quiet) owner.Toggle(this, GameLibrary.CpuSuffix, value); }
 
     [RelayCommand] private Task ApplyProfile() => owner.ApplyProfile(this);
 }
@@ -45,6 +49,8 @@ public sealed partial class JogosViewModel : PageViewModel
 
     [ObservableProperty] private bool _loading = true;
     [ObservableProperty] private bool _empty;
+
+    public bool IsAdmin => _ui.IsAdmin;
 
     public JogosViewModel(IUi ui, TweakEngine engine)
     {
@@ -74,18 +80,24 @@ public sealed partial class JogosViewModel : PageViewModel
             var vm = new GameViewModel(g, this) { Quiet = true };
             vm.Gpu = active.Contains($"jogo-{g.Key}{GameLibrary.GpuSuffix}");
             vm.Fullscreen = active.Contains($"jogo-{g.Key}{GameLibrary.FullscreenSuffix}");
+            vm.Cpu = active.Contains($"jogo-{g.Key}{GameLibrary.CpuSuffix}");
             vm.Quiet = false;
             Games.Add(vm);
         }
         Loading = false;
         Empty = Games.Count == 0;
-        Badge = Empty ? null : $"{Games.Count} jogo(s) · {Games.Count(g => g.Gpu || g.Fullscreen)} com perfil";
+        Badge = Empty ? null : BadgeText();
     }
 
     private void Set(GameViewModel game, string suffix, bool value)
     {
         game.Quiet = true;
-        if (suffix == GameLibrary.GpuSuffix) game.Gpu = value; else game.Fullscreen = value;
+        switch (suffix)
+        {
+            case GameLibrary.GpuSuffix: game.Gpu = value; break;
+            case GameLibrary.CpuSuffix: game.Cpu = value; break;
+            default: game.Fullscreen = value; break;
+        }
         game.Quiet = false;
     }
 
@@ -99,7 +111,7 @@ public sealed partial class JogosViewModel : PageViewModel
             _ui.Toast(result.Error ?? "Falhou.", true);
             return;
         }
-        Badge = $"{Games.Count} jogo(s) · {Games.Count(g => g.Gpu || g.Fullscreen)} com perfil";
+        Badge = BadgeText();
     }
 
     internal async Task ApplyProfile(GameViewModel game)
@@ -107,15 +119,21 @@ public sealed partial class JogosViewModel : PageViewModel
         if (!game.HasExe) return;
         var enable = !game.AllOn;
         var failed = 0;
-        foreach (var suffix in new[] { GameLibrary.GpuSuffix, GameLibrary.FullscreenSuffix })
+        string[] suffixes = _ui.IsAdmin || !enable
+            ? [GameLibrary.GpuSuffix, GameLibrary.FullscreenSuffix, GameLibrary.CpuSuffix]
+            : [GameLibrary.GpuSuffix, GameLibrary.FullscreenSuffix];
+        foreach (var suffix in suffixes)
         {
+            if (!enable && suffix == GameLibrary.CpuSuffix && !game.Cpu) continue;
             var id = $"jogo-{game.Game.Key}{suffix}";
             var result = await Task.Run(() => enable ? _engine.Apply(id) : _engine.Revert(id));
             if (result.Ok) Set(game, suffix, enable); else failed++;
         }
-        Badge = $"{Games.Count} jogo(s) · {Games.Count(g => g.Gpu || g.Fullscreen)} com perfil";
+        Badge = BadgeText();
         _ui.Toast(failed > 0 ? "Parte do perfil não pôde ser alterada." : enable ? $"Perfil aplicado em {game.Name}. Vale na próxima vez que o jogo abrir." : $"Perfil removido de {game.Name}.", failed > 0);
     }
+
+    private string BadgeText() => $"{Games.Count} jogo(s) · {Games.Count(g => g.AnyOn)} com perfil";
 
     [RelayCommand] private void OpenTweaks() => _ui.Navigate("otimizacoes");
     [RelayCommand] private void OpenApps() => _ui.Navigate("essenciais");

@@ -63,6 +63,7 @@ iso/               ISOs do Windows para a tela Formatar (fora do git)
 | 11 | Instalador | Feito |
 | 12 | Medição (teste de antes e depois) | Feito |
 | 13 | Rede: DNS mais rápido e latência até os servidores | Feito |
+| 14 | Prioridade alta de CPU por jogo | Feito |
 
 ## O que cada tela altera no sistema
 

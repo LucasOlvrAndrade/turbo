@@ -54,8 +54,9 @@ public class GameLibraryTests
     {
         var game = new Game("abc123", "Counter-Strike 2", "Steam", @"D:\Jogos\cs2", @"D:\Jogos\cs2\cs2.exe", true);
         var tweaks = GameLibrary.Tweaks(game);
-        Assert.Equal(2, tweaks.Count);
-        Assert.All(tweaks, t => Assert.False(t.RequiresAdmin));
+        Assert.Equal(3, tweaks.Count);
+        Assert.All(tweaks.Where(t => !t.Id.EndsWith(GameLibrary.CpuSuffix)), t => Assert.False(t.RequiresAdmin));
+        Assert.True(tweaks.Single(t => t.Id.EndsWith(GameLibrary.CpuSuffix)).RequiresAdmin);
         Assert.Empty(GameLibrary.Tweaks(game with { Exe = null }));
         Assert.True(GameLibrary.IsCompetitive("Counter-Strike 2"));
         Assert.False(GameLibrary.IsCompetitive("Stardew Valley"));
@@ -72,6 +73,14 @@ public class GameLibraryTests
             Assert.Contains(engine.GetAllStatus(), s => s.Tweak.Id == gpu && s.Active);
             Assert.True(engine.Revert(gpu).Ok);
             Assert.False(registry.Read(@"HKCU\Software\Microsoft\DirectX\UserGpuPreferences", game.Exe!).Exists);
+
+            // Prioridade de CPU: chave pelo nome do executável, valor 3 (Alta), e some ao reverter.
+            var cpu = tweaks.Single(t => t.Id.EndsWith(GameLibrary.CpuSuffix)).Id;
+            var perf = $@"{GameLibrary.Ifeo}\cs2.exe\PerfOptions";
+            Assert.True(engine.Apply(cpu).Ok);
+            Assert.Equal(3, registry.Read(perf, "CpuPriorityClass").Value);
+            Assert.True(engine.Revert(cpu).Ok);
+            Assert.False(registry.Read(perf, "CpuPriorityClass").Exists);
         }
         finally { File.Delete(file); }
     }

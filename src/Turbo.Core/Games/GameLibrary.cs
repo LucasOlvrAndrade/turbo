@@ -13,7 +13,7 @@ public sealed record Game(string Key, string Name, string Source, string Install
 /// <summary>
 /// Detecta os jogos instalados (Steam, Epic e Riot) e monta os ajustes por jogo.
 /// Só lê os manifestos dos launchers e grava preferências do Windows para o executável:
-/// nenhum arquivo do jogo é alterado, então não há o que um anti-cheat estranhar.
+/// nenhum arquivo do jogo é alterado nem nada é injetado no processo.
 /// </summary>
 public static partial class GameLibrary
 {
@@ -156,9 +156,13 @@ public static partial class GameLibrary
 
     public const string GpuSuffix = "-gpu";
     public const string FullscreenSuffix = "-tela";
+    public const string CpuSuffix = "-cpu";
+
+    public const string Ifeo = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options";
 
     /// <summary>
-    /// Os ajustes de um jogo: são preferências do Windows guardadas por executável, no registro do usuário.
+    /// Os ajustes de um jogo: são preferências do Windows guardadas por executável. GPU e tela inteira ficam no registro
+    /// do usuário; a prioridade de CPU fica nas opções de execução do executável (HKLM), por isso exige administrador.
     /// Passam pelo mesmo motor dos outros ajustes, então têm backup e aparecem em Backups.
     /// </summary>
     public static IReadOnlyList<Tweak> Tweaks(Game game)
@@ -172,6 +176,10 @@ public static partial class GameLibrary
             new Tweak($"jogo-{game.Key}{FullscreenSuffix}", "jogos", $"{game.Name}: sem otimizações de tela inteira",
                 "Marca \"Desabilitar otimizações de tela inteira\" na compatibilidade do executável: tela cheia exclusiva de verdade, com menos latência em jogos DX9–DX11.",
                 new RegistryAction(new RegValue(@"HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers", game.Exe, RegKind.String, "~ DISABLEDXMAXIMIZEDWINDOWEDMODE"))),
+            new Tweak($"jogo-{game.Key}{CpuSuffix}", "jogos", $"{game.Name}: prioridade alta de CPU",
+                "O Windows abre o jogo sempre com prioridade Alta (PerfOptions\\CpuPriorityClass=3 nas opções de execução do executável), "
+                + "acima de navegador, Discord e atualizações. Não usa \"Tempo real\", que pode travar mouse e áudio. Vale para qualquer programa com o mesmo nome de executável.",
+                new RegistryAction(new RegValue($@"{Ifeo}\{Path.GetFileName(game.Exe)}\PerfOptions", "CpuPriorityClass", RegKind.DWord, 3)), Risk.Low),
         ];
     }
 }

@@ -63,6 +63,13 @@
                                     <TextBlock Text="Tela cheia exclusiva, com menos latência" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </DockPanel>
+                            <DockPanel Margin="0,12,0,0" IsEnabled="{Binding HasExe}">
+                                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Cpu}" AutomationProperties.Name="Prioridade alta de CPU" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock Text="Prioridade alta de CPU" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Na frente do navegador, Discord e atualizações · exige administrador" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DockPanel>
                             <Button x:Name="Apply" Style="{StaticResource SmallGhostButton}" Content="Aplicar perfil completo" Command="{Binding ApplyProfileCommand}" IsEnabled="{Binding HasExe}" HorizontalAlignment="Left" Margin="0,16,0,0"/>
                         </StackPanel>
                     </Border>
