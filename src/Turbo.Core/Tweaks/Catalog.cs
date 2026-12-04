@@ -93,6 +93,10 @@ public static partial class Catalog
         new("timer-global", "resposta", "Resolução de timer global (Windows 11)",
             "Restaura o comportamento antigo em que a resolução de timer pedida por um processo vale para o sistema todo.",
             Reg(D($@"{Ccs}\Session Manager\kernel", "GlobalTimerResolutionRequests", 1)), Reboot: true),
+        new("gpu-msi", "resposta", "Modo MSI na placa de vídeo",
+            "Faz a placa de vídeo usar interrupções por mensagem (MSI) em vez de dividir uma linha de interrupção com outros dispositivos. Reduz o tempo em interrupções e DPC; compare em Medição. "
+            + "Placas AMD e Intel e as NVIDIA recentes já vêm assim. Reinstalar o driver da NVIDIA costuma desligar: se o ajuste aparecer inativo depois, aplique de novo.",
+            new MsiAction(), Risk.Medium, Reboot: true),
         new("menu-atraso", "resposta", "Menus sem atraso",
             "Remove a espera de 400 ms antes de abrir submenus.",
             Reg(S(@"HKCU\Control Panel\Desktop", "MenuShowDelay", "0", "400")), Relog: true),
