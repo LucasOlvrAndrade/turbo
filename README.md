@@ -56,27 +56,6 @@ Este é um projeto em teste. Partes que ainda não rodaram em muitas máquinas:
 
 Achou um problema ou tem uma ideia? Abra uma [issue](../../issues) dizendo a tela, o que você fez e o que apareceu. Um print ajuda muito.
 
-## Para desenvolvedores
-
-Requisitos: Windows 10/11 x64 e .NET 10 SDK.
-
-```
-dotnet run --project src/Turbo.App    # roda (em Debug abre como usuário comum)
-dotnet test                           # testes do Turbo.Core
-tools\release.ps1                     # gera dist\Turbo-Setup-<versão>.exe (precisa do Inno Setup 6)
-```
-
-```
-src/Turbo.App/     interface WPF (Views, ViewModels, Controls, Themes, Assets)
-src/Turbo.Core/    regras, sem interface (ajustes, rede, Modo Jogo, FPS, BIOS, drivers…)
-tests/             testes do Turbo.Core
-installer/         script do Inno Setup
-tools/             scripts de build, verificação e release
-third_party/       PresentMon 2.6.0 da Intel (MIT), com as licenças
-```
-
-Verificação por captura: `Turbo.exe --page <id> --shot <arquivo.png> [--wait ms] [--scroll end]` abre numa tela, salva uma captura e fecha. `tools\check.ps1 -Pages rede,modojogo` compila, roda os testes e captura as telas pedidas.
-
 A primeira versão, em Electron, está no branch `electron`.
 
 ## Licenças de terceiros
