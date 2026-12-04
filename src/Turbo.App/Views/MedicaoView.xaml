@@ -13,7 +13,7 @@
                 <StackPanel Margin="14,0" VerticalAlignment="Center">
                     <TextBlock Text="Antes e depois" FontSize="18" FontWeight="Bold"/>
                     <TextBlock Style="{StaticResource MutedText}" FontSize="13" LineHeight="19" Margin="0,3,0,0"
-                               Text="Feche jogos e programas pesados e espere o PC sossegar. A medição leva cerca de 20 segundos e não altera nada no sistema. O FPS de cada jogo fica registrado nas sessões do Modo Jogo."/>
+                               Text="Feche jogos e programas pesados e espere o PC sossegar. A medição leva cerca de 20 segundos e não altera nada no sistema. Não mede FPS, que depende do jogo aberto."/>
                 </StackPanel>
             </DockPanel>
         </Border>

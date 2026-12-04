@@ -61,7 +61,7 @@ public sealed class BenchHistory
 /// <summary>
 /// Teste de antes e depois: mede o que os ajustes do Turbo podem mexer (carga em repouso, latência do agendador,
 /// temporizador, CPU, memória, disco e tempo de boot) e compara duas medições descontando a variação normal.
-/// Não mede FPS: isso depende de um jogo rodando e fica nas sessões do Modo Jogo.
+/// Não mede FPS: isso depende de um jogo rodando.
 /// </summary>
 public static partial class Benchmark
 {

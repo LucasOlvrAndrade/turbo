@@ -65,12 +65,14 @@ iso/               ISOs do Windows para a tela Formatar (fora do git)
 | 13 | Rede: DNS mais rápido e latência até os servidores | Feito |
 | 14 | Prioridade alta de CPU por jogo | Feito |
 | 15 | Modo MSI na placa de vídeo | Feito |
+| 16 | Modo Jogo: fecha programas, pausa serviços e libera memória durante a partida | Feito |
 
 ## O que cada tela altera no sistema
 
 | Tela | Altera | Como desfazer |
 |---|---|---|
 | Otimizações, Jogos | Registro, serviços, plano de energia, BCD | Backups guarda o valor anterior de cada ajuste |
+| Modo Jogo | Fecha os programas escolhidos, para Windows Update/Otimização de Entrega/Indexação e esvazia a memória em espera, só enquanto está ativo | "Desativar" religa os serviços e reabre os programas; o estado fica em boost.json mesmo se o Turbo fechar |
 | Rede | DNS IPv4 das conexões com IP (só quando você escolhe um) | "Voltar ao DNS anterior" ou Backups devolvem o DNS de cada conexão |
 | Medição | Nada: só mede e guarda o histórico | – |
 | Sistema | Apaga temporários, liga/desliga inicialização, remove apps da Store | Inicialização é reversível; apps voltam pela Store |

@@ -68,6 +68,10 @@
             <views:FormatarView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:ModoJogoViewModel}">
+            <views:ModoJogoView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:RedeViewModel}">
             <views:RedeView/>
         </DataTemplate>

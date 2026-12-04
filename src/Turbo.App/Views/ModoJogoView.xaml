@@ -1,0 +1,87 @@
+<UserControl x:Class="Turbo.App.Views.ModoJogoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="22">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Style="{StaticResource IconBoxLarge}"><c:Icon Data="{x:Static c:Icons.Rocket}" Foreground="{StaticResource Accent}"/></Border>
+                <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Style="{StaticResource PrimaryButton}" Content="Ativar Modo Jogo" Command="{Binding ActivateCommand}" Visibility="{Binding Inactive, Converter={StaticResource BoolVis}}" Height="42" MinWidth="190"/>
+                    <Button Style="{StaticResource GhostButton}" Content="Desativar" Command="{Binding DeactivateCommand}" Visibility="{Binding Active, Converter={StaticResource BoolVis}}" Height="42" MinWidth="190"/>
+                </Grid>
+                <StackPanel Margin="14,0" VerticalAlignment="Center">
+                    <TextBlock Text="Antes da partida" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock Style="{StaticResource MutedText}" FontSize="13" LineHeight="19" Margin="0,3,0,0"
+                               Text="Fecha os programas que você escolher, pausa o que baixa e indexa em segundo plano e libera memória. Ao desativar, os serviços voltam e os programas podem ser reabertos. Discord, Steam e os outros launchers nunca são fechados."/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Margin="0,16,0,0" Padding="16,12" CornerRadius="10" Background="{StaticResource OkSoft}" BorderBrush="{StaticResource OkLine}" BorderThickness="1" Visibility="{Binding Active, Converter={StaticResource BoolVis}}">
+            <DockPanel>
+                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Reopen}" VerticalAlignment="Center" Content="Reabrir os programas ao desativar" Foreground="{StaticResource Text}"/>
+                <c:Icon DockPanel.Dock="Left" Data="{x:Static c:Icons.Check}" Foreground="{StaticResource Ok}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding ActiveText}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+
+        <c:Section Title="FECHAR DURANTE A PARTIDA" IconData="{x:Static c:Icons.Close}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="0" IsEnabled="{Binding Inactive}">
+            <StackPanel>
+                <DockPanel Margin="18,14,18,12">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Atualizar" Command="{Binding ReloadCommand}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Programas da lista que estão abertos agora, com a memória que ocupam." Style="{StaticResource MutedText}" FontSize="13" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,16" Visibility="{Binding NoApps, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="Nenhum programa da lista está aberto. Navegadores, sincronização de nuvem, Teams, Spotify e atualizadores aparecem aqui quando estiverem rodando." Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap"/>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,11">
+                                <DockPanel>
+                                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name}" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <c:Section Title="SISTEMA" IconData="{x:Static c:Icons.Monitor}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="0" IsEnabled="{Binding Inactive}">
+            <StackPanel>
+                <Border Padding="18,13">
+                    <DockPanel IsEnabled="{Binding IsAdmin}">
+                        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PauseServices}" AutomationProperties.Name="Pausar serviços" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Pausar atualizações e indexação" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding ServicesHint}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,13">
+                    <DockPanel IsEnabled="{Binding IsAdmin}">
+                        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PurgeStandby}" AutomationProperties.Name="Liberar memória em espera" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Liberar memória em espera" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Esvazia o cache de arquivos da RAM, como o RAMMap faz. Ajuda em PCs com 8 GB ou menos; com 16 GB ou mais o efeito costuma ser nenhum." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12" Visibility="{Binding NotAdmin, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="Estas duas opções exigem abrir o Turbo como administrador." Foreground="{StaticResource WarnBrush}" FontSize="12.5"/>
+                </Border>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
