@@ -1,11 +1,9 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Turbo.Core.Boost;
 using Turbo.Core.Fps;
-using Turbo.Core.Games;
 using Turbo.Core.Tweaks;
 
 namespace Turbo.App.ViewModels;
@@ -21,12 +19,9 @@ public sealed partial class FpsService : ObservableObject
     private readonly IUi _ui;
     private readonly TweakEngine _engine;
     private readonly FpsRecorder _recorder = new();
-    private readonly FpsAutoTrigger _trigger = new();
+    private readonly GameMonitor _games;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
-    private Dictionary<string, string> _games = new(StringComparer.OrdinalIgnoreCase); // exe → nome
-    private int _ticks;
     private bool _auto;
-    private bool _scanning;
 
     public FpsHistory History { get; } = FpsHistory.Load();
 
@@ -38,12 +33,20 @@ public sealed partial class FpsService : ObservableObject
 
     public bool Idle => !Recording;
 
-    public FpsService(IUi ui, TweakEngine engine)
+    public FpsService(IUi ui, TweakEngine engine, GameMonitor games)
     {
         _ui = ui;
         _engine = engine;
+        _games = games;
         _auto = History.Auto;
-        _timer.Tick += (_, _) => _ = Tick();
+        // Modo automático: um jogo abriu e nada está sendo gravado. Jogo aberto durante outra gravação não é gravado depois.
+        games.Started += exe => { if (Auto && !Recording) _ = Record(exe, null, auto: true); };
+        _timer.Tick += (_, _) =>
+        {
+            if (!Recording || _recorder.Since is not { } since) return;
+            var t = DateTime.Now - since;
+            Status = $"Gravando {Name(_recorder.Exe)} · {(int)t.TotalMinutes}:{t.Seconds:00}";
+        };
         _timer.Start();
     }
 
@@ -58,53 +61,13 @@ public sealed partial class FpsService : ObservableObject
         }
     }
 
-    public bool HasGames => _games.Count > 0;
-
-    /// <summary>Jogos conhecidos (da tela Jogos), por nome de executável.</summary>
-    public void SetGames(IEnumerable<Game> games)
-    {
-        _games = games.Where(g => g.Exe is not null)
-            .GroupBy(g => Path.GetFileName(g.Exe!), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().Name, StringComparer.OrdinalIgnoreCase);
-        OnPropertyChanged(nameof(HasGames));
-    }
-
-    private IReadOnlyList<string> RunningGames()
-    {
-        var names = Process.GetProcesses().Select(p =>
-        {
-            using (p)
-                try { return p.ProcessName + ".exe"; }
-                catch (InvalidOperationException) { return ""; } // terminou enquanto lia
-        }).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return [.. _games.Keys.Where(names.Contains)];
-    }
-
-    private async Task Tick()
-    {
-        if (Recording && _recorder.Since is { } since)
-        {
-            var t = DateTime.Now - since;
-            Status = $"Gravando {Name(_recorder.Exe)} · {(int)t.TotalMinutes}:{t.Seconds:00}";
-        }
-        // A cada 3 s, procura jogos abertos (só com o modo automático ligado).
-        if (++_ticks % 3 != 0 || !Auto || _scanning || _games.Count == 0) return;
-        _scanning = true;
-        try
-        {
-            var running = await Task.Run(RunningGames);
-            if (_trigger.Tick(running, Recording) is { } exe) _ = Record(exe, null, auto: true);
-        }
-        finally { _scanning = false; }
-    }
-
-    private string Name(string? exe) => exe is not null && _games.TryGetValue(exe, out var n) ? n : exe ?? "";
+    private string Name(string? exe) => _games.Name(exe);
 
     /// <summary>Grava o primeiro jogo conhecido que estiver aberto. Devolve falso (com aviso) se nenhum estiver.</summary>
     public async Task<bool> RecordRunning(int seconds)
     {
         if (Recording) return false;
-        var running = await Task.Run(RunningGames);
+        var running = await Task.Run(_games.Running);
         if (running.Count == 0)
         {
             _ui.Toast(_games.Count == 0

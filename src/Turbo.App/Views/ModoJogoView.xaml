@@ -23,9 +23,20 @@
 
         <Border Margin="0,16,0,0" Padding="16,12" CornerRadius="10" Background="{StaticResource OkSoft}" BorderBrush="{StaticResource OkLine}" BorderThickness="1" Visibility="{Binding Active, Converter={StaticResource BoolVis}}">
             <DockPanel>
-                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Reopen}" VerticalAlignment="Center" Content="Reabrir os programas ao desativar" Foreground="{StaticResource Text}"/>
                 <c:Icon DockPanel.Dock="Left" Data="{x:Static c:Icons.Check}" Foreground="{StaticResource Ok}" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding ActiveText}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+
+        <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18,14">
+            <DockPanel>
+                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoActivate}" AutomationProperties.Name="Ativar sozinho quando um jogo abrir" VerticalAlignment="Center"/>
+                <Border DockPanel.Dock="Left" Style="{StaticResource IconBox}" VerticalAlignment="Top"><c:Icon Data="{x:Static c:Icons.Gamepad}" Foreground="{StaticResource Accent}"/></Border>
+                <StackPanel Margin="14,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="Ativar sozinho quando um jogo abrir" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,3,0,0" TextWrapping="Wrap"
+                               Text="Desligado até você ligar. Quando um jogo da tela Jogos abrir, fecha os programas marcados abaixo sem perguntar e aplica as opções de Sistema; quando o jogo fechar, desfaz tudo. Funciona com o Turbo aberto, mesmo minimizado. Se você ativar à mão, só você desativa."/>
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -78,8 +89,17 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,13">
+                    <DockPanel>
+                        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Reopen}" AutomationProperties.Name="Reabrir os programas ao desativar" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Reabrir os programas ao desativar" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Os programas fechados abrem de novo quando o Modo Jogo é desativado (à mão ou quando o jogo fecha)." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
                 <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12" Visibility="{Binding NotAdmin, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="Estas duas opções exigem abrir o Turbo como administrador." Foreground="{StaticResource WarnBrush}" FontSize="12.5"/>
+                    <TextBlock Text="Pausar serviços e liberar memória exigem abrir o Turbo como administrador." Foreground="{StaticResource WarnBrush}" FontSize="12.5"/>
                 </Border>
             </StackPanel>
         </Border>

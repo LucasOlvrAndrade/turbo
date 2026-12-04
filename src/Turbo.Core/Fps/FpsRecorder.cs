@@ -54,29 +54,6 @@ public sealed class FpsHistory
         Sessions.Where(x => x.At < s.At && string.Equals(x.Exe, s.Exe, StringComparison.OrdinalIgnoreCase)).MaxBy(x => x.At);
 }
 
-/// <summary>Decide quando o modo automático começa a gravar. Separado do relógio para poder ser testado.</summary>
-public sealed class FpsAutoTrigger
-{
-    private readonly HashSet<string> _seen = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Recebe os jogos conhecidos que estão abertos agora e devolve o que acabou de abrir (ou nulo).
-    /// Um jogo só dispara de novo depois de fechar, para não gravar duas vezes a mesma partida.
-    /// </summary>
-    public string? Tick(IReadOnlyCollection<string> runningGameExes, bool recording)
-    {
-        _seen.IntersectWith(runningGameExes);
-        string? start = null;
-        foreach (var exe in runningGameExes)
-        {
-            if (_seen.Contains(exe)) continue;
-            if (!recording && start is null) start = exe;
-            _seen.Add(exe);
-        }
-        return start;
-    }
-}
-
 /// <summary>
 /// Grava o FPS de um jogo com o PresentMon da Intel. O PresentMon lê os eventos de apresentação de quadros do
 /// próprio Windows (ETW): não injeta nada no jogo, então não há o que um anti-cheat estranhar. Exige administrador.

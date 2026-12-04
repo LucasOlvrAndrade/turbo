@@ -136,6 +136,76 @@ public class BoostTests : IDisposable
     }
 
     [Fact]
+    public void Automatico_comeca_desligado_e_nao_faz_nada()
+    {
+        var state = State();
+        Assert.False(state.AutoActivate);
+        Assert.Null(Boost().OnGameStarted("cs2.exe", state, admin: true));
+        Assert.False(state.Active);
+        Assert.Equal(5, _host.Processes.Count);
+    }
+
+    [Fact]
+    public void Automatico_ativa_quando_o_jogo_abre_e_desativa_quando_fecha()
+    {
+        var state = State();
+        state.AutoActivate = true;
+        state.Apps = ["chrome"];
+
+        var report = Boost().OnGameStarted("cs2.exe", state, admin: true);
+        Assert.NotNull(report);
+        Assert.True(state.Active);
+        Assert.Equal("cs2.exe", State().AutoGame);           // salvo: sobrevive se o Turbo fechar
+        Assert.DoesNotContain(_host.Processes, p => p.Name == "chrome");
+        Assert.Empty(_running);                              // serviços pausados (com administrador)
+
+        Assert.Null(Boost().OnGameStarted("dota2.exe", state, true)); // já ativo: outro jogo não reativa
+        Assert.Null(Boost().OnGameStopped("dota2.exe", state));       // nem desativa
+        Assert.True(state.Active);
+
+        Assert.NotNull(Boost().OnGameStopped("CS2.exe", state));
+        Assert.False(state.Active);
+        Assert.Null(state.AutoGame);
+        Assert.Contains(@"C:\Chrome\chrome.exe", _host.Started);     // reabriu (padrão)
+        Assert.Contains("wuauserv", _running);
+    }
+
+    [Fact]
+    public void Sem_administrador_o_automatico_so_fecha_programas()
+    {
+        var state = State();
+        state.AutoActivate = true;
+        state.Apps = ["onedrive"];
+        Boost().OnGameStarted("cs2.exe", state, admin: false);
+        Assert.True(state.Active);
+        Assert.Equal(2, _running.Count);
+    }
+
+    [Fact]
+    public void Ativado_a_mao_o_automatico_nao_desativa()
+    {
+        var state = State();
+        state.AutoActivate = true;
+        Boost().Activate(new BoostOptions(["chrome"], false, false), state);
+        Assert.Null(state.AutoGame);
+        Assert.Null(Boost().OnGameStarted("cs2.exe", state, true));
+        Assert.Null(Boost().OnGameStopped("cs2.exe", state));
+        Assert.True(state.Active);
+    }
+
+    [Fact]
+    public void Nao_reabrir_e_respeitado_no_automatico()
+    {
+        var state = State();
+        state.AutoActivate = true;
+        state.Reopen = false;
+        state.Apps = ["chrome"];
+        Boost().OnGameStarted("cs2.exe", state, false);
+        Boost().OnGameStopped("cs2.exe", state);
+        Assert.Empty(_host.Started);
+    }
+
+    [Fact]
     public void Ids_unicos()
     {
         Assert.Equal(GameBoost.Apps.Count, GameBoost.Apps.Select(a => a.Id).Distinct().Count());

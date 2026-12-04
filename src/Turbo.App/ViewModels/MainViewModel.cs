@@ -28,14 +28,22 @@ public sealed partial class MainViewModel : ObservableObject, IUi
     /// <summary>Gravação de FPS (manual e automática), ativa enquanto o Turbo estiver aberto.</summary>
     public FpsService Fps { get; }
 
+    /// <summary>Jogos abertos e fechados, para os modos automáticos.</summary>
+    public GameMonitor Games { get; } = new();
+
+    /// <summary>Modo Jogo (manual e automático), ativo enquanto o Turbo estiver aberto.</summary>
+    public BoostService Boost { get; }
+
     public MainViewModel()
     {
-        Fps = new FpsService(this, Engine);
+        Fps = new FpsService(this, Engine, Games);
+        Boost = new BoostService(this, Games);
+        Games.Needed = () => Fps.Auto || Boost.NeedsWatch;
         Entries.Add(new NavHeader("GERAL"));
         Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => new PainelViewModel(this, Engine)));
         Entries.Add(new NavHeader("DESEMPENHO"));
         Entries.Add(new NavItem("otimizacoes", "Otimizações", Icons.Bolt, () => new OtimizacoesViewModel(this, Engine)));
-        Entries.Add(new NavItem("modojogo", "Modo Jogo", Icons.Rocket, () => new ModoJogoViewModel(this)));
+        Entries.Add(new NavItem("modojogo", "Modo Jogo", Icons.Rocket, () => new ModoJogoViewModel(this, Boost)));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
         Entries.Add(new NavItem("rede", "Rede", Icons.Globe, () => new RedeViewModel(this, Engine)));
         Entries.Add(new NavItem("medicao", "Medição", Icons.Gauge, () => new MedicaoViewModel(this, Engine, Fps)));
@@ -52,12 +60,16 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Engine.Register(Turbo.Core.Net.DnsProviders.Tweaks);
 
         // Os ajustes por jogo precisam existir no motor desde o início, para aparecerem em Backups antes de a tela Jogos ser aberta.
-        // A gravação de FPS usa a mesma lista de jogos.
+        // Os modos automáticos (FPS e Modo Jogo) usam a mesma lista de jogos.
         _ = Task.Run(() =>
         {
             var games = Turbo.Core.Games.GameLibrary.Detect();
             Engine.Register(games.SelectMany(Turbo.Core.Games.GameLibrary.Tweaks));
-            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Fps.SetGames(games));
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                Games.SetGames(games);
+                _ = Boost.RecoverAsync();
+            });
         });
     }
 

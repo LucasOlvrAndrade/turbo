@@ -39,6 +39,12 @@ public sealed class BoostState
     public List<string>? Apps { get; set; }
     public bool PauseServices { get; set; } = true;
     public bool PurgeStandby { get; set; }
+    /// <summary>Reabrir os programas fechados ao desativar.</summary>
+    public bool Reopen { get; set; } = true;
+    /// <summary>Modo automático: começa desligado e só age se o usuário ligar.</summary>
+    public bool AutoActivate { get; set; }
+    /// <summary>Jogo que ativou o Modo Jogo sozinho; nulo quando foi ativado à mão (aí o automático não desativa).</summary>
+    public string? AutoGame { get; set; }
 
     public sealed record ClosedApp(string Id, string Name, string? Path);
 
@@ -123,6 +129,7 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
     {
         var problems = new List<string>();
         state.Active = true;
+        state.AutoGame = null; // ativação à mão; o automático marca o jogo logo depois
         state.Since = DateTime.Now;
         state.Closed.Clear();
         state.StoppedServices.Clear();
@@ -169,6 +176,35 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
         return new BoostReport(state.Closed.Count, state.StoppedServices.Count, state.FreedBytes, problems);
     }
 
+    /// <summary>As escolhas salvas da tela, como opções de ativação. Sem administrador, só fecha programas.</summary>
+    public static BoostOptions SavedOptions(BoostState state, bool admin) => new(
+        state.Apps ?? [.. Apps.Where(a => a.Default).Select(a => a.Id)],
+        state.PauseServices && admin,
+        state.PurgeStandby && admin);
+
+    /// <summary>
+    /// Modo automático, quando um jogo abre: ativa com as escolhas salvas, se o automático estiver ligado
+    /// e o Modo Jogo ainda não estiver ativo. Devolve nulo quando não fez nada.
+    /// </summary>
+    public BoostReport? OnGameStarted(string exe, BoostState state, bool admin, Action<string>? progress = null)
+    {
+        if (!state.AutoActivate || state.Active) return null;
+        var report = Activate(SavedOptions(state, admin), state, progress);
+        state.AutoGame = exe;
+        state.Save();
+        return report;
+    }
+
+    /// <summary>
+    /// Modo automático, quando um jogo fecha: desativa só se foi esse jogo que ativou.
+    /// Ativado à mão, fica ativo até o usuário desativar. Devolve nulo quando não fez nada.
+    /// </summary>
+    public IReadOnlyList<string>? OnGameStopped(string exe, BoostState state, Action<string>? progress = null)
+    {
+        if (!state.Active || !string.Equals(state.AutoGame, exe, StringComparison.OrdinalIgnoreCase)) return null;
+        return Deactivate(state, state.Reopen, progress);
+    }
+
     /// <summary>Religa os serviços pausados e, se pedido, reabre os programas fechados.</summary>
     public IReadOnlyList<string> Deactivate(BoostState state, bool reopen, Action<string>? progress = null)
     {
@@ -186,6 +222,7 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
                 if (!host.Start(app.Path!)) problems.Add($"Não foi possível reabrir {app.Name}.");
             }
         state.Active = false;
+        state.AutoGame = null;
         state.Since = null;
         state.Closed.Clear();
         state.StoppedServices.Clear();

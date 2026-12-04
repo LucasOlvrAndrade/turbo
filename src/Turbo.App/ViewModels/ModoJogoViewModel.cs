@@ -30,9 +30,10 @@ public sealed partial class BoostAppViewModel(BoostApp app, long memory, int cou
 public sealed partial class ModoJogoViewModel : PageViewModel
 {
     private readonly IUi _ui;
-    private readonly GameBoost _boost = GameBoost.Windows();
-    private BoostState _state = new();
+    private readonly BoostService _service;
     private bool _loading;
+
+    private BoostState State => _service.State;
 
     public ObservableCollection<BoostAppViewModel> Apps { get; } = [];
 
@@ -41,7 +42,8 @@ public sealed partial class ModoJogoViewModel : PageViewModel
     [ObservableProperty] private bool _noApps;
     [ObservableProperty] private bool _pauseServices;
     [ObservableProperty] private bool _purgeStandby;
-    [ObservableProperty] private bool _reopen = true;
+    [ObservableProperty] private bool _reopen;
+    [ObservableProperty] private bool _autoActivate;
     [ObservableProperty] private bool _working;
 
     public bool Inactive => !Active;
@@ -49,32 +51,45 @@ public sealed partial class ModoJogoViewModel : PageViewModel
     public bool NotAdmin => !_ui.IsAdmin;
     public string ServicesHint { get; } = string.Join(", ", GameBoost.Services.Select(s => s.Title)) + ". Voltam a funcionar ao desativar.";
 
-    public ModoJogoViewModel(IUi ui)
+    public ModoJogoViewModel(IUi ui, BoostService service)
     {
         _ui = ui;
+        _service = service;
         Title = "Modo Jogo";
         Subtitle = "Prepara o PC antes da partida e desfaz depois";
         Icon = Icons.Rocket;
+        // O automático pode ativar ou desativar com a tela aberta.
+        service.Changed += () => { if (!Working) _ = Reload(); };
     }
 
     public override Task OnOpenAsync() => Reload();
 
     partial void OnPauseServicesChanged(bool value) => SaveChoices();
     partial void OnPurgeStandbyChanged(bool value) => SaveChoices();
+    partial void OnReopenChanged(bool value) => SaveChoices();
+    partial void OnAutoActivateChanged(bool value)
+    {
+        if (_loading) return;
+        _service.AutoActivate = value;
+        _ui.Toast(value
+            ? "Modo Jogo automático ligado: ativa quando um jogo da tela Jogos abrir e desativa quando ele fechar."
+            : "Modo Jogo automático desligado.");
+    }
 
     [RelayCommand]
     private async Task Reload()
     {
-        var (state, running) = await Task.Run(() => (BoostState.Load(), _boost.Running()));
-        _state = state;
-        var chosen = state.Apps ?? [.. GameBoost.Apps.Where(a => a.Default).Select(a => a.Id)];
+        var running = await Task.Run(_service.Boost.Running);
+        var chosen = State.Apps ?? [.. GameBoost.Apps.Where(a => a.Default).Select(a => a.Id)];
 
         _loading = true;
         Apps.Clear();
         foreach (var (app, memory, count) in running.OrderByDescending(r => r.Memory))
             Apps.Add(new BoostAppViewModel(app, memory, count, chosen.Contains(app.Id), this));
-        PauseServices = state.PauseServices && IsAdmin;
-        PurgeStandby = state.PurgeStandby && IsAdmin;
+        PauseServices = State.PauseServices && IsAdmin;
+        PurgeStandby = State.PurgeStandby && IsAdmin;
+        Reopen = State.Reopen;
+        AutoActivate = State.AutoActivate;
         _loading = false;
 
         NoApps = Apps.Count == 0;
@@ -83,13 +98,14 @@ public sealed partial class ModoJogoViewModel : PageViewModel
 
     private void Refresh()
     {
-        Active = _state.Active;
+        Active = State.Active;
         var parts = new List<string>();
-        if (_state.Closed.Count > 0) parts.Add(_state.Closed.Count == 1 ? "1 programa fechado" : $"{_state.Closed.Count} programas fechados");
-        if (_state.StoppedServices.Count > 0) parts.Add(_state.StoppedServices.Count == 1 ? "1 serviço pausado" : $"{_state.StoppedServices.Count} serviços pausados");
-        if (_state.FreedBytes > 0) parts.Add($"{ByteSize.Text(_state.FreedBytes)} liberados");
-        ActiveText = $"Ativo desde {_state.Since:HH:mm}" + (parts.Count > 0 ? " · " + string.Join(" · ", parts) : "");
-        Badge = Active ? "ATIVO" : null;
+        if (State.Closed.Count > 0) parts.Add(State.Closed.Count == 1 ? "1 programa fechado" : $"{State.Closed.Count} programas fechados");
+        if (State.StoppedServices.Count > 0) parts.Add(State.StoppedServices.Count == 1 ? "1 serviço pausado" : $"{State.StoppedServices.Count} serviços pausados");
+        if (State.FreedBytes > 0) parts.Add($"{ByteSize.Text(State.FreedBytes)} liberados");
+        var by = State.AutoGame is null ? "" : " pelo modo automático";
+        ActiveText = $"Ativo desde {State.Since:HH:mm}{by}" + (parts.Count > 0 ? " · " + string.Join(" · ", parts) : "");
+        Badge = Active ? "ATIVO" : AutoActivate ? "AUTOMÁTICO" : null;
     }
 
     internal void SaveChoices()
@@ -97,11 +113,12 @@ public sealed partial class ModoJogoViewModel : PageViewModel
         if (_loading) return;
         // Programas que não estão abertos agora mantêm a escolha anterior.
         var visible = Apps.Select(a => a.App.Id).ToHashSet();
-        var previous = _state.Apps ?? [.. GameBoost.Apps.Where(a => a.Default).Select(a => a.Id)];
-        _state.Apps = [.. previous.Where(id => !visible.Contains(id)), .. Apps.Where(a => a.Selected).Select(a => a.App.Id)];
-        _state.PauseServices = PauseServices;
-        _state.PurgeStandby = PurgeStandby;
-        _state.Save();
+        var previous = State.Apps ?? [.. GameBoost.Apps.Where(a => a.Default).Select(a => a.Id)];
+        State.Apps = [.. previous.Where(id => !visible.Contains(id)), .. Apps.Where(a => a.Selected).Select(a => a.App.Id)];
+        State.PauseServices = PauseServices;
+        State.PurgeStandby = PurgeStandby;
+        State.Reopen = Reopen;
+        State.Save();
     }
 
     [RelayCommand]
@@ -116,10 +133,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
         Working = true;
         BoostReport report;
         using (var busy = _ui.Busy("Ativando Modo Jogo"))
-        {
-            var options = new BoostOptions([.. apps.Select(a => a.App.Id)], PauseServices && IsAdmin, PurgeStandby && IsAdmin);
-            report = await Task.Run(() => _boost.Activate(options, _state, s => System.Windows.Application.Current.Dispatcher.BeginInvoke(() => busy.Set(s))));
-        }
+            report = await _service.Activate(new BoostOptions([.. apps.Select(a => a.App.Id)], PauseServices && IsAdmin, PurgeStandby && IsAdmin), busy);
         Working = false;
         await Reload();
         _ui.Toast(report.Problems.Count > 0 ? "Modo Jogo ativo, com avisos: " + string.Join(" ", report.Problems) : "Modo Jogo ativo. Bom jogo!", report.Problems.Count > 0);
@@ -132,7 +146,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
         Working = true;
         IReadOnlyList<string> problems;
         using (var busy = _ui.Busy("Desativando Modo Jogo"))
-            problems = await Task.Run(() => _boost.Deactivate(_state, Reopen, s => System.Windows.Application.Current.Dispatcher.BeginInvoke(() => busy.Set(s))));
+            problems = await _service.Deactivate(busy);
         Working = false;
         await Reload();
         _ui.Toast(problems.Count > 0 ? string.Join(" ", problems) : "Modo Jogo desativado. Tudo voltou ao normal.", problems.Count > 0);

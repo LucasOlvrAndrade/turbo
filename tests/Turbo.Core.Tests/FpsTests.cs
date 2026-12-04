@@ -73,24 +73,22 @@ public class FpsTests : IDisposable
     }
 
     [Fact]
-    public void Modo_automatico_dispara_uma_vez_por_partida()
+    public void Vigia_de_jogos_avisa_quando_abre_e_quando_fecha()
     {
-        var t = new FpsAutoTrigger();
-        Assert.Null(t.Tick([], false));
-        Assert.Equal("cs2.exe", t.Tick(["cs2.exe"], false));
-        Assert.Null(t.Tick(["cs2.exe"], true));          // mesma partida, já gravando
-        Assert.Null(t.Tick(["cs2.exe"], false));         // a gravação acabou mas o jogo segue aberto: não regrava
-        Assert.Null(t.Tick([], false));                  // fechou
-        Assert.Equal("cs2.exe", t.Tick(["cs2.exe"], false)); // abriu de novo: nova partida
-    }
+        var w = new Turbo.Core.Games.GameWatch();
+        Assert.Equal((0, 0), Count(w.Tick([])));
+        var (started, stopped) = w.Tick(["cs2.exe"]);
+        Assert.Equal(["cs2.exe"], started);
+        Assert.Empty(stopped);
+        Assert.Equal((0, 0), Count(w.Tick(["CS2.EXE"])));      // mesma partida (nome sem diferenciar maiúsculas)
+        (started, stopped) = w.Tick(["dota2.exe"]);
+        Assert.Equal(["dota2.exe"], started);
+        Assert.Equal(["cs2.exe"], stopped);
+        (_, stopped) = w.Tick([]);
+        Assert.Equal(["dota2.exe"], stopped);
+        Assert.Empty(w.Open);
 
-    [Fact]
-    public void Jogo_aberto_durante_outra_gravacao_nao_dispara_depois()
-    {
-        var t = new FpsAutoTrigger();
-        Assert.Equal("a.exe", t.Tick(["a.exe"], false));
-        Assert.Null(t.Tick(["a.exe", "b.exe"], true));
-        Assert.Null(t.Tick(["b.exe"], false));
+        static (int, int) Count((IReadOnlyList<string> A, IReadOnlyList<string> B) r) => (r.A.Count, r.B.Count);
     }
 
     [Fact]

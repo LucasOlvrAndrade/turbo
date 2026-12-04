@@ -68,6 +68,7 @@ third_party/       PresentMon 2.6.0 da Intel (MIT), com as licenças
 | 15 | Modo MSI na placa de vídeo | Feito |
 | 16 | Modo Jogo: fecha programas, pausa serviços e libera memória durante a partida | Feito |
 | 17 | FPS nos jogos (PresentMon): gravação manual ou automática, com 1% e 0,1% baixos | Feito |
+| 18 | Modo Jogo automático (opcional): ativa quando um jogo abre e desativa quando ele fecha | Feito |
 
 ## O que cada tela altera no sistema
 
