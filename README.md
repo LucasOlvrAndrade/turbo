@@ -2,7 +2,7 @@
 
 Otimizador de Windows para jogos competitivos. Projeto de estudo, escrito do zero em Electron + PowerShell.
 
-A lista de funções foi inspirada no que otimizadores comerciais anunciam publicamente (painel, catálogo de ajustes, perfis, BIOS, limpeza, inicialização, apps, drivers, formatação). Nenhum código foi copiado ou descompilado, e a marca e o logotipo deles não são usados; todos os ajustes são configurações documentadas do Windows. Projeto privado, sem fins comerciais.
+Primeira versão do Turbo, substituída pela versão em C# / WPF do branch `main`. Todos os ajustes são configurações documentadas do Windows. Projeto de estudo, sem fins comerciais.
 
 ## Rodar
 
