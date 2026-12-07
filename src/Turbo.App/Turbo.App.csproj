@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>Turbo</AssemblyName>
     <RootNamespace>Turbo.App</RootNamespace>
-    <Version>3.2.2</Version>
+    <Version>3.3.0</Version>
     <ApplicationIcon>Assets\turbo.ico</ApplicationIcon>
     <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
   </PropertyGroup>
