@@ -23,7 +23,7 @@ Requisitos: Windows 10 ou 11, 64 bits. O .NET já vem embutido no instalador.
 | **Modo Jogo** | Antes da partida: fecha os programas que você escolher (navegadores, nuvem, Teams…), pausa Windows Update e indexação, libera memória e pausa a busca de redes do Wi-Fi (a causa dos picos de ping a cada minuto). Ao desativar, desfaz tudo. Pode ativar sozinho quando um jogo abre (opcional, vem desligado). |
 | **Jogos** | Detecta os jogos da Steam, Epic e Riot e aplica um perfil por jogo: GPU de alto desempenho, tela cheia exclusiva e prioridade alta de CPU. |
 | **Rede** | Testa qual DNS responde mais rápido na sua conexão (Cloudflare, Google, Quad9, OpenDNS) e troca com um clique. Mede ping, variação e perda até São Paulo, EUA e Europa. |
-| **Conexão** | Descobre onde está o problema da sua conexão: mede ao mesmo tempo o trecho do PC ao roteador (Wi-Fi), do roteador à operadora e até o servidor do jogo, e diz qual deles falha, com dicas para resolver. Mostra sinal, faixa, canal e quantas redes vizinhas disputam o seu canal, e tira a economia de energia da placa Wi-Fi. |
+| **Conexão** | Descobre onde está o problema da sua conexão: mede ao mesmo tempo o trecho do PC ao roteador (Wi-Fi), do roteador à operadora e até o servidor do jogo, e diz qual deles falha, com dicas para resolver. Mostra sinal, faixa, canal e quantas redes vizinhas disputam o seu canal, e tira a economia de energia da placa Wi-Fi. **Rota alternativa:** compara o ping até o servidor pela rota da operadora e pelo Cloudflare WARP (grátis) e liga o WARP com um clique quando ele ganha. |
 | **Medição** | Teste de antes e depois dos ajustes (CPU, memória, disco, latência do sistema) e **FPS nos jogos**: FPS médio, 1% e 0,1% mais baixos e engasgos, comparando com a partida anterior. Pode gravar sozinho cada partida (opcional, vem desligado). |
 | **BIOS** | Lê a configuração atual (XMP, Secure Boot, versão) e mostra um passo a passo do que vale mudar. Não grava nada no firmware. |
 | **Sistema** | Limpeza de temporários (com agendamento), programas de inicialização e remoção de apps da Store. |
@@ -39,10 +39,11 @@ Requisitos: Windows 10 ou 11, 64 bits. O .NET já vem embutido no instalador.
 | Otimizações, Jogos | Registro, serviços, plano de energia, opções de boot | Backups guarda o valor anterior de cada ajuste |
 | Modo Jogo | Fecha programas escolhidos e pausa serviços, só enquanto está ativo | "Desativar" religa os serviços e reabre os programas |
 | Rede | DNS das conexões (só quando você escolhe um) | "Voltar ao DNS anterior" ou Backups |
+| Conexão | Liga o Cloudflare WARP só quando você pede (a comparação de rotas volta ao estado de antes sozinha) | "Desligar o WARP" |
 | Sistema | Apaga temporários, liga/desliga inicialização, remove apps da Store | Inicialização é reversível; apps voltam pela Store |
 | Apps Essenciais | Instala pelo winget | Desinstalar pelo Windows |
 | Formatar Windows | Apaga somente o pendrive escolhido | – |
-| Painel, Conexão, Medição, BIOS, Drivers | Nada: só leem e medem | – |
+| Painel, Medição, BIOS, Drivers | Nada: só leem e medem | – |
 
 O FPS é lido pelo [PresentMon](https://github.com/GameTechDev/PresentMon) da Intel a partir dos eventos do próprio Windows: nada é injetado no jogo, então não há o que um anti-cheat estranhar.
 

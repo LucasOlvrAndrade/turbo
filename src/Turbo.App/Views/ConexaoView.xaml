@@ -218,6 +218,77 @@
             </StackPanel>
         </Border>
 
+        <!-- rota alternativa -->
+        <c:Section Title="ROTA ALTERNATIVA · CLOUDFLARE WARP" IconData="{x:Static c:Icons.Globe}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="0">
+            <StackPanel>
+                <DockPanel Margin="18,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Instalar o WARP" Command="{Binding InstallWarpCommand}" Visibility="{Binding WarpMissing, Converter={StaticResource BoolVis}}"/>
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Comparar rotas" Command="{Binding CompareRoutesCommand}" Visibility="{Binding WarpReady, Converter={StaticResource BoolVis}}" Margin="0,0,8,0"/>
+                        <Button Command="{Binding ToggleWarpCommand}" Visibility="{Binding WarpReady, Converter={StaticResource BoolVis}}" MinWidth="110">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SmallGhostButton}">
+                                    <Setter Property="Content" Value="Ligar o WARP"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding WarpOn}" Value="True"><Setter Property="Content" Value="Desligar o WARP"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Cloudflare WARP" FontSize="14" FontWeight="SemiBold"/>
+                            <Border Style="{StaticResource Tag}" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding WarpOn, Converter={StaticResource BoolVis}}"><TextBlock Text="LIGADO"/></Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding WarpStatus}" Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Visibility="{Binding HasComparison, Converter={StaticResource BoolVis}}">
+                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,11">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers><DataTrigger Binding="{Binding Winner}" Value="direct"><Setter Property="Background" Value="{StaticResource OkSoft}"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding DirectPing}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                <TextBlock Text="{Binding DirectDetail}" Foreground="{StaticResource Dim}" FontSize="11" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Rota da operadora" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="Caminho normal, sem túnel" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,11">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers><DataTrigger Binding="{Binding Winner}" Value="warp"><Setter Property="Background" Value="{StaticResource OkSoft}"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding WarpPing}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                <TextBlock Text="{Binding WarpDetail}" Foreground="{StaticResource Dim}" FontSize="11" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Pelo Cloudflare WARP" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="Entra na rede da Cloudflare no Brasil e segue por ela" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12">
+                        <TextBlock Text="{Binding RouteAdvice}" FontSize="13" LineHeight="19" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12">
+                    <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" TextWrapping="Wrap"
+                               Text="O WARP é um túnel gratuito da Cloudflare: o tráfego entra na rede dela perto de você e segue por ela até o destino. Ajuda quando a rota da operadora até o servidor é ruim; não resolve problema de Wi-Fi. Enquanto ligado, passa todo o tráfego do PC (não só o jogo) e pode conflitar com VPN de trabalho. Compare antes de usar: o Turbo só recomenda quando ganha."/>
+                </Border>
+            </StackPanel>
+        </Border>
+
         <!-- conexão -->
         <c:Section Title="SUA CONEXÃO" IconData="{x:Static c:Icons.Wifi}"/>
         <Border Style="{StaticResource CardBorder}" Padding="0">

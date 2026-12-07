@@ -91,6 +91,24 @@ public sealed partial class ConexaoViewModel : PageViewModel
     [ObservableProperty] private string _verdictTitle = "";
     [ObservableProperty] private string _verdictDetail = "";
 
+    private readonly Warp _warp = Warp.Windows();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(WarpMissing), nameof(WarpReady))] private bool _warpInstalled;
+    [ObservableProperty] private bool _warpOn;
+    [ObservableProperty] private bool _warpBusy;
+    [ObservableProperty] private string _warpStatus = "";
+    [ObservableProperty] private bool _hasComparison;
+    [ObservableProperty] private string _directPing = "—";
+    [ObservableProperty] private string _directDetail = "";
+    [ObservableProperty] private string _warpPing = "—";
+    [ObservableProperty] private string _warpDetail = "";
+    /// <summary>"direct", "warp" ou "tie": destaca a linha vencedora.</summary>
+    [ObservableProperty] private string _winner = "";
+    [ObservableProperty] private string _routeAdvice = "";
+
+    public bool WarpMissing => !WarpInstalled;
+    public bool WarpReady => WarpInstalled;
+
     [ObservableProperty] private bool _hasWifiAdapter;
     [ObservableProperty] private bool _powerOn;
     [ObservableProperty] private bool _scanPauseOn;
@@ -113,8 +131,114 @@ public sealed partial class ConexaoViewModel : PageViewModel
     public override async Task OnOpenAsync()
     {
         ScanPauseOn = _boost.State.PauseWifiScan;
-        await ReadTweaks();
-        if (!Running) await ReadConnection();
+        // em paralelo: o warp-cli demora uns segundos na primeira chamada
+        await Task.WhenAll(Running ? Task.CompletedTask : ReadConnection(), ReadTweaks(), ReadWarp());
+    }
+
+    private async Task ReadWarp()
+    {
+        var state = await Task.Run(_warp.Status);
+        WarpInstalled = state != WarpState.NotInstalled;
+        WarpOn = state is WarpState.Connected or WarpState.Connecting;
+        WarpStatus = state switch
+        {
+            WarpState.NotInstalled => "Não instalado.",
+            WarpState.Connected => "Ligado: todo o tráfego do PC passa pela Cloudflare.",
+            WarpState.Connecting => "Conectando…",
+            WarpState.Disconnected => "Desligado: o tráfego segue pela rota normal da operadora.",
+            _ => "Estado desconhecido. Abra o aplicativo do WARP para conferir.",
+        };
+    }
+
+    [RelayCommand]
+    private async Task InstallWarp()
+    {
+        if (WarpBusy) return;
+        if (!await _ui.Confirm("Instalar o Cloudflare WARP",
+                "O WARP é gratuito e instalado pelo winget, do repositório oficial. Ele fica desligado até você ligar ou comparar as rotas aqui. O Windows vai pedir permissão de administrador.", "Instalar"))
+            return;
+        WarpBusy = true;
+        try
+        {
+            using (_ui.Busy("Instalando o Cloudflare WARP"))
+            {
+                var (ok, _, error) = await Task.Run(() => Turbo.Core.Apps.Essentials.Install(Warp.WingetId));
+                _ui.Toast(ok ? "Cloudflare WARP instalado. Ele está desligado." : error ?? "Não foi possível instalar o WARP.", !ok);
+            }
+            await ReadWarp();
+        }
+        finally { WarpBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task CompareRoutes()
+    {
+        if (WarpBusy || Running) return;
+        if (!await _ui.Confirm("Comparar rotas",
+                $"Mede {Region.Name} pela rota normal e depois pelo WARP (uns 20 segundos). Durante a medida pelo WARP, todo o tráfego do PC passa pela Cloudflare: se houver uma VPN de trabalho ligada, desligue antes. No fim o WARP volta ao estado de antes.", "Comparar"))
+            return;
+        WarpBusy = true;
+        HasComparison = false;
+        var region = Region;
+        try
+        {
+            (RouteComparison? Result, string? Error) outcome;
+            using (var busy = _ui.Busy("Comparando rotas"))
+                outcome = await Task.Run(() => _warp.Compare(
+                    () => NetProbe.TestLatency(region, attempts: 15).GetAwaiter().GetResult(),
+                    s => System.Windows.Application.Current.Dispatcher.BeginInvoke(() => busy.Set(s))));
+            if (outcome.Error is { } e) { _ui.Toast(e, true); return; }
+            ShowComparison(outcome.Result!, region);
+        }
+        finally
+        {
+            WarpBusy = false;
+            await ReadWarp();
+        }
+    }
+
+    private void ShowComparison(RouteComparison c, LatencyTarget region)
+    {
+        static string Detail(ProbeResult r) => r.Reachable ? $"variação {Ms.Text(r.Jitter)} · perda {r.Loss:0}%" : "sem resposta";
+        DirectPing = c.Direct.Reachable ? Ms.Text(c.Direct.Median) : "—";
+        DirectDetail = Detail(c.Direct);
+        WarpPing = c.Warp.Reachable ? Ms.Text(c.Warp.Median) : "—";
+        WarpDetail = Detail(c.Warp);
+        var choice = Warp.Choose(c);
+        Winner = choice switch { RouteChoice.Warp => "warp", RouteChoice.Direct => "direct", _ => "tie" };
+        RouteAdvice = choice switch
+        {
+            RouteChoice.Warp when c.Gain >= 5 => $"O WARP chegou em {region.Name} {Ms.Text(c.Gain)} mais rápido. Vale ligar durante a partida e desligar depois.",
+            RouteChoice.Warp => $"O WARP chegou em {region.Name} mais estável (menos perda ou variação). Vale ligar durante a partida e desligar depois.",
+            RouteChoice.Direct => $"A rota normal da operadora até {region.Name} é melhor que a do WARP agora. Deixe o WARP desligado.",
+            RouteChoice.Tie => $"As duas rotas até {region.Name} ficaram praticamente iguais: o WARP não ajuda aqui. Deixe desligado.",
+            _ => "Nenhuma das duas rotas respondeu. Confira a conexão e tente de novo.",
+        };
+        RouteAdvice += " As rotas mudam com o horário: compare de novo se o ping piorar.";
+        HasComparison = true;
+    }
+
+    [RelayCommand]
+    private async Task ToggleWarp()
+    {
+        if (WarpBusy) return;
+        var on = WarpOn;
+        if (!on && !await _ui.Confirm("Ligar o WARP",
+                "Enquanto o WARP estiver ligado, todo o tráfego do PC passa pela Cloudflare (jogo, Discord, downloads). Desligue uma VPN de trabalho antes. Para voltar ao normal, é só desligar aqui.", "Ligar"))
+            return;
+        WarpBusy = true;
+        try
+        {
+            string? error = null;
+            using (_ui.Busy(on ? "Desligando o WARP" : "Ligando o WARP"))
+                await Task.Run(() => { if (on) _warp.Disconnect(); else error = _warp.Connect(); });
+            _ui.Toast(error ?? (on ? "WARP desligado: rota normal da operadora." : "WARP ligado."), error is not null);
+        }
+        finally
+        {
+            WarpBusy = false;
+            await ReadWarp();
+        }
     }
 
     private async Task ReadTweaks()

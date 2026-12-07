@@ -111,7 +111,7 @@ public static class PathDiagnosis
 
         if (serverBad)
         {
-            tips.Add("Uma rota alternativa pode desviar desse trecho: compare com o Cloudflare WARP (em breve no Turbo).");
+            tips.Add("Uma rota alternativa pode desviar desse trecho: compare com o Cloudflare WARP em \"Rota alternativa\", mais abaixo nesta tela.");
             tips.Add("Repita o teste em outro horário e com outra região: se só um destino piora, o problema é a rota até ele, não a sua internet.");
             return new(Verdict.Route, $"O problema está no caminho até {serverName}",
                 $"Sua rede de casa ({Summary(local)}) e a entrada da operadora estão estáveis, mas a rota até o servidor tem perda ou picos ({Summary(server)}).",
