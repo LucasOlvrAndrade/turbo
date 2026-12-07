@@ -170,6 +170,54 @@
         <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="2,10,2,0" TextWrapping="Wrap"
                    Text="Pontos amarelos são picos (respostas bem mais lentas que o normal do trecho) e traços vermelhos são perdas. Alguns equipamentos de operadora ignoram parte dos pings de propósito: o trecho da operadora só é culpado se o problema continuar até o servidor."/>
 
+        <!-- ajustes -->
+        <c:Section Title="AJUSTES DE WI-FI" IconData="{x:Static c:Icons.Bolt}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="0">
+            <StackPanel>
+                <Border Padding="18,13">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Right" VerticalAlignment="Center" IsEnabled="{Binding HasWifiAdapter}">
+                            <Button Command="{Binding TogglePowerCommand}" MinWidth="96">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SmallGhostButton}">
+                                        <Setter Property="Content" Value="Aplicar"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding PowerOn}" Value="True"><Setter Property="Content" Value="Desfazer"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Wi-Fi sem economia de energia" FontSize="14" FontWeight="SemiBold"/>
+                                <Border Style="{StaticResource Tag}" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding PowerOn, Converter={StaticResource BoolVis}}"><TextBlock Text="ATIVO"/></Border>
+                            </StackPanel>
+                            <TextBlock Text="A placa para de &quot;cochilar&quot; entre pacotes (cada despertar vira atraso). Desempenho máximo no plano de energia e sem desligamento pelo Windows. Tem backup e aparece em Backups; vale por completo depois de reiniciar." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,13">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Abrir Modo Jogo" Command="{Binding OpenBoostCommand}" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Pausar a busca de redes durante a partida" FontSize="14" FontWeight="SemiBold"/>
+                                <Border Style="{StaticResource Tag}" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding ScanPauseOn, Converter={StaticResource BoolVis}}"><TextBlock Text="LIGADO NO MODO JOGO"/></Border>
+                            </StackPanel>
+                            <TextBlock Text="Acaba com os picos de ping a cada minuto. Fica no Modo Jogo porque só deve valer durante a partida: pausada, a placa não reconecta sozinha se a rede cair." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers><DataTrigger Binding="{Binding HasWifiAdapter}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="Este PC não tem placa Wi-Fi: estes ajustes não se aplicam aqui." Foreground="{StaticResource WarnBrush}" FontSize="12.5"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
         <!-- conexão -->
         <c:Section Title="SUA CONEXÃO" IconData="{x:Static c:Icons.Wifi}"/>
         <Border Style="{StaticResource CardBorder}" Padding="0">

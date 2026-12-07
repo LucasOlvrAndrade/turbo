@@ -192,7 +192,7 @@ public class CatalogTests
         Assert.Equal(Catalog.Tweaks.Count, Catalog.Tweaks.Select(t => t.Id).Distinct().Count());
         var cats = Catalog.Categories.Select(c => c.Id).ToHashSet();
         Assert.All(Catalog.Tweaks, t => Assert.Contains(t.Category, cats));
-        Assert.Equal(36, Catalog.Tweaks.Count);
+        Assert.Equal(37, Catalog.Tweaks.Count);
     }
 
     [Fact]

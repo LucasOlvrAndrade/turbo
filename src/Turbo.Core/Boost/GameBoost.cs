@@ -33,12 +33,16 @@ public sealed class BoostState
     public DateTime? Since { get; set; }
     public List<ClosedApp> Closed { get; set; } = [];
     public List<string> StoppedServices { get; set; } = [];
+    /// <summary>Placas Wi-Fi com a busca de redes pausada (nomes das conexões, como "Wi-Fi").</summary>
+    public List<string> PausedWifi { get; set; } = [];
     public long FreedBytes { get; set; }
 
     /// <summary>Escolhas da tela, lembradas entre usos. Nulo = a seleção padrão de <see cref="GameBoost.Apps"/>.</summary>
     public List<string>? Apps { get; set; }
     public bool PauseServices { get; set; } = true;
     public bool PurgeStandby { get; set; }
+    /// <summary>Pausar a busca de redes do Wi-Fi durante a partida. Começa desligado.</summary>
+    public bool PauseWifiScan { get; set; }
     /// <summary>Reabrir os programas fechados ao desativar.</summary>
     public bool Reopen { get; set; } = true;
     /// <summary>Modo automático: começa desligado e só age se o usuário ligar.</summary>
@@ -67,7 +71,7 @@ public sealed class BoostState
 }
 
 /// <summary>O que pedir ao ativar.</summary>
-public sealed record BoostOptions(IReadOnlyCollection<string> Apps, bool PauseServices, bool PurgeStandby);
+public sealed record BoostOptions(IReadOnlyCollection<string> Apps, bool PauseServices, bool PurgeStandby, bool PauseWifiScan = false);
 
 public sealed record BoostReport(int AppsClosed, int ServicesPaused, long FreedBytes, IReadOnlyList<string> Problems);
 
@@ -76,9 +80,25 @@ public sealed record BoostReport(int AppsClosed, int ServicesPaused, long FreedB
 /// e libera a memória em espera. Ao desativar, religa os serviços e pode reabrir os programas.
 /// Nada fica permanente: o resto do sistema é responsabilidade das Otimizações.
 /// </summary>
-public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
+public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner, Func<IReadOnlyList<string>>? wifiInterfaces = null)
 {
     public static GameBoost Windows() => new(new WindowsProcessHost(), new ProcessRunner());
+
+    /// <summary>Conexões Wi-Fi ativas agora, pelo nome que o netsh usa ("Wi-Fi", "Wi-Fi 2").</summary>
+    public static IReadOnlyList<string> ConnectedWifi()
+    {
+        try
+        {
+            return
+            [
+                .. System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
+                                && n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+                    .Select(n => n.Name),
+            ];
+        }
+        catch (System.Net.NetworkInformation.NetworkInformationException) { return []; }
+    }
 
     public static IReadOnlyList<BoostApp> Apps { get; } =
     [
@@ -133,6 +153,7 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
         state.Since = DateTime.Now;
         state.Closed.Clear();
         state.StoppedServices.Clear();
+        state.PausedWifi.Clear();
         state.FreedBytes = 0;
         state.Save();
 
@@ -164,6 +185,20 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
                 state.Save();
             }
 
+        if (options.PauseWifiScan)
+            foreach (var name in (wifiInterfaces ?? ConnectedWifi)())
+            {
+                progress?.Invoke("Pausando a busca de redes do Wi-Fi");
+                // Sem a configuração automática, a placa fica na rede atual e para de procurar outras a cada minuto.
+                if (runner.Run("netsh.exe", $"wlan set autoconfig enabled=no interface=\"{name}\"").Code != 0)
+                {
+                    problems.Add($"O Windows não deixou pausar a busca de redes em {name}.");
+                    continue;
+                }
+                state.PausedWifi.Add(name);
+                state.Save();
+            }
+
         if (options.PurgeStandby)
         {
             progress?.Invoke("Liberando memória em espera");
@@ -180,7 +215,8 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
     public static BoostOptions SavedOptions(BoostState state, bool admin) => new(
         state.Apps ?? [.. Apps.Where(a => a.Default).Select(a => a.Id)],
         state.PauseServices && admin,
-        state.PurgeStandby && admin);
+        state.PurgeStandby && admin,
+        state.PauseWifiScan && admin);
 
     /// <summary>
     /// Modo automático, quando um jogo abre: ativa com as escolhas salvas, se o automático estiver ligado
@@ -209,6 +245,12 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
     public IReadOnlyList<string> Deactivate(BoostState state, bool reopen, Action<string>? progress = null)
     {
         var problems = new List<string>();
+        foreach (var name in state.PausedWifi)
+        {
+            progress?.Invoke("Religando a busca de redes do Wi-Fi");
+            if (runner.Run("netsh.exe", $"wlan set autoconfig enabled=yes interface=\"{name}\"").Code != 0)
+                problems.Add($"A busca de redes do Wi-Fi não voltou em {name}: sem ela, o PC não reconecta sozinho se a rede cair. Rode \"netsh wlan set autoconfig enabled=yes interface=\"{name}\"\" como administrador ou reinicie o PC.");
+        }
         foreach (var s in state.StoppedServices)
         {
             progress?.Invoke($"Religando {Services.FirstOrDefault(x => x.Name == s)?.Title ?? s}");
@@ -226,6 +268,7 @@ public sealed partial class GameBoost(IProcessHost host, ICommandRunner runner)
         state.Since = null;
         state.Closed.Clear();
         state.StoppedServices.Clear();
+        state.PausedWifi.Clear();
         state.FreedBytes = 0;
         state.Save();
         return problems;

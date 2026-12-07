@@ -84,8 +84,9 @@ public static class PathDiagnosis
         if (local.Count > 0 && local.Bad)
         {
             if (periodic)
-                tips.Add("Os picos se repetem a cada ~1 minuto: é a busca automática de redes do Windows, que pausa o Wi-Fi por um instante. O ajuste \"Pausar a busca de redes durante o jogo\" resolve.");
+                tips.Add("Os picos se repetem a cada ~1 minuto: é a busca automática de redes do Windows, que pausa o Wi-Fi por um instante. No Modo Jogo, ligue \"Pausar a busca de redes do Wi-Fi\": ela fica parada só durante a partida.");
             if (wifi is not null) tips.AddRange(WifiTips(wifi));
+            if (!cable) tips.Add("Aplique \"Wi-Fi sem economia de energia\" (aqui embaixo ou em Otimizações): a placa para de cochilar entre pacotes.");
             if (cable) tips.Add("Mesmo no cabo: troque o cabo e a porta do roteador, e reinicie o roteador. Cabo velho ou mal encaixado perde pacotes.");
             else
             {

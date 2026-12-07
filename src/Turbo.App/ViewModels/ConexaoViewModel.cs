@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Turbo.App.Controls;
 using Turbo.Core.Net;
+using Turbo.Core.Tweaks;
 
 namespace Turbo.App.ViewModels;
 
@@ -54,7 +55,10 @@ public sealed partial class SegmentViewModel(string title, string empty) : Obser
 /// <summary>Tela Conexão: descobre em que trecho (Wi-Fi, operadora ou rota) está o problema da conexão.</summary>
 public sealed partial class ConexaoViewModel : PageViewModel
 {
+    private const string PowerTweak = "wifi-energia";
     private readonly IUi _ui;
+    private readonly TweakEngine _engine;
+    private readonly BoostService _boost;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private PathMonitor? _monitor;
     private CancellationTokenSource? _cts;
@@ -87,18 +91,50 @@ public sealed partial class ConexaoViewModel : PageViewModel
     [ObservableProperty] private string _verdictTitle = "";
     [ObservableProperty] private string _verdictDetail = "";
 
-    public bool Idle => !Running;
+    [ObservableProperty] private bool _hasWifiAdapter;
+    [ObservableProperty] private bool _powerOn;
+    [ObservableProperty] private bool _scanPauseOn;
 
-    public ConexaoViewModel(IUi ui)
+    public bool Idle => !Running;
+    public bool IsAdmin => _ui.IsAdmin;
+
+    public ConexaoViewModel(IUi ui, TweakEngine engine, BoostService boost)
     {
         _ui = ui;
+        _engine = engine;
+        _boost = boost;
+        boost.Changed += () => ScanPauseOn = boost.State.PauseWifiScan;
         Title = "Conexão";
         Subtitle = "Descobre se o problema é o Wi-Fi, a operadora ou a rota até o jogo";
         Icon = Icons.Wifi;
         _timer.Tick += (_, _) => Pull();
     }
 
-    public override Task OnOpenAsync() => Running ? Task.CompletedTask : ReadConnection();
+    public override async Task OnOpenAsync()
+    {
+        ScanPauseOn = _boost.State.PauseWifiScan;
+        await ReadTweaks();
+        if (!Running) await ReadConnection();
+    }
+
+    private async Task ReadTweaks()
+    {
+        var status = await Task.Run(() => _engine.GetAllStatus().FirstOrDefault(s => s.Tweak.Id == PowerTweak));
+        HasWifiAdapter = status?.Available == true;
+        PowerOn = status?.Active == true;
+    }
+
+    [RelayCommand]
+    private async Task TogglePower()
+    {
+        if (!_ui.IsAdmin) { _ui.Toast("Este ajuste exige abrir o Turbo como administrador.", true); return; }
+        var on = PowerOn;
+        var r = await Task.Run(() => on ? _engine.Revert(PowerTweak) : _engine.Apply(PowerTweak));
+        _ui.Toast(r.Ok ? on ? "Economia de energia do Wi-Fi restaurada." : "Wi-Fi sem economia de energia. Reinicie o PC para valer por completo." : r.Error ?? "Não foi possível aplicar.", !r.Ok);
+        await ReadTweaks();
+    }
+
+    [RelayCommand] private void OpenBoost() => _ui.Navigate("modojogo");
 
     public override void OpenSection(string section)
     {

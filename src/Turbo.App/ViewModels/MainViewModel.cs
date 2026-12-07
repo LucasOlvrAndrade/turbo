@@ -46,7 +46,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavItem("modojogo", "Modo Jogo", Icons.Rocket, () => new ModoJogoViewModel(this, Boost)));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
         Entries.Add(new NavItem("rede", "Rede", Icons.Globe, () => new RedeViewModel(this, Engine)));
-        Entries.Add(new NavItem("conexao", "Conexão", Icons.Wifi, () => new ConexaoViewModel(this)));
+        Entries.Add(new NavItem("conexao", "Conexão", Icons.Wifi, () => new ConexaoViewModel(this, Engine, Boost)));
         Entries.Add(new NavItem("medicao", "Medição", Icons.Gauge, () => new MedicaoViewModel(this, Engine, Fps)));
         Entries.Add(new NavItem("bios", "BIOS", Icons.Chip, () => new BiosViewModel(this)));
         Entries.Add(new NavItem("sistema", "Sistema", Icons.Monitor, () => new SistemaViewModel(this)));

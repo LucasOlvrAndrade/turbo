@@ -108,6 +108,11 @@ public static partial class Catalog
         new("nagle", "rede", "Desativar algoritmo de Nagle",
             "Define TcpAckFrequency=1 e TCPNoDelay=1 nas interfaces com IP. Só afeta tráfego TCP; a maioria dos jogos competitivos usa UDP, então o efeito costuma ser pequeno.",
             new NagleAction()),
+        new("wifi-energia", "rede", "Wi-Fi sem economia de energia",
+            "Impede a placa Wi-Fi de \"cochilar\" entre pacotes para economizar energia: cada despertar vira atraso ou pico de ping. "
+            + "Coloca o adaptador sem fio em desempenho máximo no plano de energia atual (na tomada e na bateria) e desliga \"permitir que o computador desligue este dispositivo\". "
+            + "Faz mais diferença em notebooks; gasta um pouco mais de bateria. Só aparece em PCs com Wi-Fi.",
+            new WifiPowerAction(), Reboot: true),
         new("otimizacao-entrega", "rede", "Desativar Otimização de Entrega (P2P)",
             "Impede o Windows Update de enviar atualizações para outros PCs usando a sua banda.",
             Reg(D(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0))),
@@ -155,7 +160,7 @@ public static partial class Catalog
         ["plano-energia", "mmcss-responsividade", "mmcss-jogos", "modo-jogo", "aceleracao-mouse", "game-dvr", "teclas-aderencia", "limite-rede-multimidia", "otimizacao-entrega", "id-anuncio", "sugestoes", "bing-iniciar"];
 
     private static readonly string[] Competitive =
-        [.. Safe, "prioridade-primeiro-plano", "power-throttling", "hags", "inicializacao-rapida", "svchost-split", "ntfs", "teclado-repeticao", "timer-global", "menu-atraso", "nagle", "transparencia", "telemetria", "apps-segundo-plano", "svc-diagtrack", "svc-mapas"];
+        [.. Safe, "prioridade-primeiro-plano", "power-throttling", "hags", "inicializacao-rapida", "svchost-split", "ntfs", "teclado-repeticao", "timer-global", "menu-atraso", "nagle", "wifi-energia", "transparencia", "telemetria", "apps-segundo-plano", "svc-diagtrack", "svc-mapas"];
 
     public static IReadOnlyList<TweakProfile> Profiles { get; } =
     [

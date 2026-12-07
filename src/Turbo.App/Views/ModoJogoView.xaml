@@ -90,6 +90,15 @@
                     </DockPanel>
                 </Border>
                 <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,13">
+                    <DockPanel IsEnabled="{Binding IsAdmin}">
+                        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PauseWifiScan}" AutomationProperties.Name="Pausar a busca de redes do Wi-Fi" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Pausar a busca de redes do Wi-Fi" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Para a procura por outras redes que o Windows faz a cada minuto e que causa picos de ping no Wi-Fi. Enquanto estiver pausada, se a rede cair o PC não reconecta sozinho. Volta ao desativar. Não faz nada no cabo." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,12,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,13">
                     <DockPanel>
                         <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Reopen}" AutomationProperties.Name="Reabrir os programas ao desativar" VerticalAlignment="Center"/>
                         <StackPanel>
@@ -99,7 +108,7 @@
                     </DockPanel>
                 </Border>
                 <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12" Visibility="{Binding NotAdmin, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="Pausar serviços e liberar memória exigem abrir o Turbo como administrador." Foreground="{StaticResource WarnBrush}" FontSize="12.5"/>
+                    <TextBlock Text="Pausar serviços, liberar memória e pausar a busca de redes exigem abrir o Turbo como administrador." Foreground="{StaticResource WarnBrush}" FontSize="12.5"/>
                 </Border>
             </StackPanel>
         </Border>

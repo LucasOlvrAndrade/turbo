@@ -42,6 +42,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
     [ObservableProperty] private bool _noApps;
     [ObservableProperty] private bool _pauseServices;
     [ObservableProperty] private bool _purgeStandby;
+    [ObservableProperty] private bool _pauseWifiScan;
     [ObservableProperty] private bool _reopen;
     [ObservableProperty] private bool _autoActivate;
     [ObservableProperty] private bool _working;
@@ -66,6 +67,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
 
     partial void OnPauseServicesChanged(bool value) => SaveChoices();
     partial void OnPurgeStandbyChanged(bool value) => SaveChoices();
+    partial void OnPauseWifiScanChanged(bool value) => SaveChoices();
     partial void OnReopenChanged(bool value) => SaveChoices();
     partial void OnAutoActivateChanged(bool value)
     {
@@ -88,6 +90,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
             Apps.Add(new BoostAppViewModel(app, memory, count, chosen.Contains(app.Id), this));
         PauseServices = State.PauseServices && IsAdmin;
         PurgeStandby = State.PurgeStandby && IsAdmin;
+        PauseWifiScan = State.PauseWifiScan && IsAdmin;
         Reopen = State.Reopen;
         AutoActivate = State.AutoActivate;
         _loading = false;
@@ -102,6 +105,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
         var parts = new List<string>();
         if (State.Closed.Count > 0) parts.Add(State.Closed.Count == 1 ? "1 programa fechado" : $"{State.Closed.Count} programas fechados");
         if (State.StoppedServices.Count > 0) parts.Add(State.StoppedServices.Count == 1 ? "1 serviço pausado" : $"{State.StoppedServices.Count} serviços pausados");
+        if (State.PausedWifi.Count > 0) parts.Add("busca de redes Wi-Fi pausada");
         if (State.FreedBytes > 0) parts.Add($"{ByteSize.Text(State.FreedBytes)} liberados");
         var by = State.AutoGame is null ? "" : " pelo modo automático";
         ActiveText = $"Ativo desde {State.Since:HH:mm}{by}" + (parts.Count > 0 ? " · " + string.Join(" · ", parts) : "");
@@ -117,6 +121,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
         State.Apps = [.. previous.Where(id => !visible.Contains(id)), .. Apps.Where(a => a.Selected).Select(a => a.App.Id)];
         State.PauseServices = PauseServices;
         State.PurgeStandby = PurgeStandby;
+        State.PauseWifiScan = PauseWifiScan;
         State.Reopen = Reopen;
         State.Save();
     }
@@ -133,7 +138,7 @@ public sealed partial class ModoJogoViewModel : PageViewModel
         Working = true;
         BoostReport report;
         using (var busy = _ui.Busy("Ativando Modo Jogo"))
-            report = await _service.Activate(new BoostOptions([.. apps.Select(a => a.App.Id)], PauseServices && IsAdmin, PurgeStandby && IsAdmin), busy);
+            report = await _service.Activate(new BoostOptions([.. apps.Select(a => a.App.Id)], PauseServices && IsAdmin, PurgeStandby && IsAdmin, PauseWifiScan && IsAdmin), busy);
         Working = false;
         await Reload();
         _ui.Toast(report.Problems.Count > 0 ? "Modo Jogo ativo, com avisos: " + string.Join(" ", report.Problems) : "Modo Jogo ativo. Bom jogo!", report.Problems.Count > 0);
