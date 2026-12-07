@@ -80,6 +80,10 @@
             <views:MedicaoView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:ConexaoViewModel}">
+            <views:ConexaoView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
             <Border Style="{StaticResource CardBorder}" Padding="44" VerticalAlignment="Top">
                 <StackPanel HorizontalAlignment="Center">
