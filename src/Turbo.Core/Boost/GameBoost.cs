@@ -360,6 +360,20 @@ public static partial class StandbyMemory
         finally { CloseHandle(token); }
     }
 
+    /// <summary>Tamanho das listas de páginas: cache em espera, modificada (a gravar no disco) e livre.</summary>
+    public static (long Standby, long Modified, long Free)? Lists()
+    {
+        try
+        {
+            if (NtQuerySystemInformation(SystemMemoryListInformation, out var info, Marshal.SizeOf<MemoryListInfo>(), out _) != 0) return null;
+            long page = Environment.SystemPageSize;
+            return ((long)info.StandbyByPriority.Aggregate(0UL, (s, x) => s + x) * page,
+                (long)(info.Modified + info.ModifiedNoWrite) * page,
+                (long)(info.Free + info.Zero) * page);
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return null; }
+    }
+
     private static long? StandbyBytes()
     {
         if (NtQuerySystemInformation(SystemMemoryListInformation, out var info, Marshal.SizeOf<MemoryListInfo>(), out _) != 0) return null;

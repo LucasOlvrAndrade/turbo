@@ -37,6 +37,8 @@ public sealed partial class MainViewModel : ObservableObject, IUi
     public MainViewModel()
     {
         Fps = new FpsService(this, Engine, Games);
+        // apps suspensos na tela Memória só ficam assim com o Turbo aberto: se ele foi fechado à força, retoma
+        _ = Task.Run(Turbo.Core.Memory.AppMemory.ResumeAll);
         Boost = new BoostService(this, Games);
         Games.Needed = () => Fps.Auto || Boost.NeedsWatch;
         Entries.Add(new NavHeader("GERAL"));
@@ -44,6 +46,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavHeader("DESEMPENHO"));
         Entries.Add(new NavItem("otimizacoes", "Otimizações", Icons.Bolt, () => new OtimizacoesViewModel(this, Engine)));
         Entries.Add(new NavItem("modojogo", "Modo Jogo", Icons.Rocket, () => new ModoJogoViewModel(this, Boost)));
+        Entries.Add(new NavItem("memoria", "Memória", Icons.Ram, () => new MemoriaViewModel(this)));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
         Entries.Add(new NavItem("rede", "Rede", Icons.Globe, () => new RedeViewModel(this, Engine)));
         Entries.Add(new NavItem("conexao", "Conexão", Icons.Wifi, () => new ConexaoViewModel(this, Engine, Boost)));

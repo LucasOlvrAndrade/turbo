@@ -1,0 +1,154 @@
+<UserControl x:Class="Turbo.App.Views.MemoriaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <SolidColorBrush x:Key="RamUse" Color="#A56BFF"/>
+        <SolidColorBrush x:Key="RamCache" Color="#4A3A6B"/>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- visão geral -->
+        <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="22">
+            <StackPanel>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Retomar todos" Command="{Binding ResumeAllCommand}" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource SmallGhostButton}" Content="Limpar cache" Command="{Binding PurgeCacheCommand}"
+                                ToolTip="Esvazia a memória em espera (arquivos que o Windows guardou na RAM para abrir mais rápido)."/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Kicker}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock Text="{Binding InUse}" FontFamily="{StaticResource Mono}" FontSize="26" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding Total, StringFormat=de {0} em uso}" Foreground="{StaticResource Muted}" FontSize="14" VerticalAlignment="Bottom" Margin="8,0,0,4"/>
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border CornerRadius="5" Height="10" Margin="0,16,0,0" ClipToBounds="True" Background="{StaticResource Line}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding InUseShare, Converter={x:Static c:StarConverter.Instance}}"/>
+                            <ColumnDefinition Width="{Binding CacheShare, Converter={x:Static c:StarConverter.Instance}}"/>
+                            <ColumnDefinition Width="{Binding FreeShare, Converter={x:Static c:StarConverter.Instance}}"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource RamUse}"/>
+                        <Border Grid.Column="1" Background="{StaticResource RamCache}"/>
+                    </Grid>
+                </Border>
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource RamUse}" Margin="0,0,6,0"/><TextBlock Text="EM USO" Style="{StaticResource Kicker}"/></StackPanel>
+                        <TextBlock Text="{Binding InUse}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource RamCache}" Margin="0,0,6,0"/><TextBlock Text="EM CACHE" Style="{StaticResource Kicker}"/></StackPanel>
+                        <TextBlock Text="{Binding Cache}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource Line}" Margin="0,0,6,0"/><TextBlock Text="LIVRE" Style="{StaticResource Kicker}"/></StackPanel>
+                        <TextBlock Text="{Binding Free}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="3">
+                        <TextBlock Text="COMPRIMIDA" Style="{StaticResource Kicker}"/>
+                        <TextBlock Text="{Binding Compressed}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="RESERVADA / LIMITE" Style="{StaticResource Kicker}"/>
+                        <TextBlock Text="{Binding Commit}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,14,0,0" TextWrapping="Wrap"
+                           Text="O cache são arquivos que o Windows guardou na RAM para abrir mais rápido; ele é devolvido sozinho quando um app precisa. RAM livre não acelera nada: o que trava o jogo é faltar memória. Use as ações abaixo nos apps que pesam e você não está usando durante a partida."/>
+            </StackPanel>
+        </Border>
+
+        <!-- aplicações -->
+        <c:Section Title="APLICAÇÕES" IconData="{x:Static c:Icons.Grid}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="0">
+            <StackPanel>
+                <DockPanel Margin="18,12">
+                    <Border DockPanel.Dock="Right" Width="240" Height="34" CornerRadius="8" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="10,0">
+                        <DockPanel>
+                            <c:Icon DockPanel.Dock="Left" Data="{x:Static c:Icons.Search}" Foreground="{StaticResource Muted}" Margin="0,0,8,0"/>
+                            <Grid>
+                                <TextBlock Text="Buscar app..." Foreground="{StaticResource Dim}" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers><DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBox Style="{StaticResource BareTextBox}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Buscar app"/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <!-- cabeçalho das colunas -->
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/><ColumnDefinition Width="70"/><ColumnDefinition Width="150"/><ColumnDefinition Width="210"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="APLICAÇÃO" Style="{StaticResource Kicker}" FontSize="10"/>
+                        <TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource Kicker}" FontSize="10" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="2" Text="MEMÓRIA" Style="{StaticResource Kicker}" FontSize="10" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,9">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Suspended}" Value="True"><Setter Property="Background" Value="{StaticResource AccentSoft}"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/><ColumnDefinition Width="70"/><ColumnDefinition Width="150"/><ColumnDefinition Width="210"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <Border Style="{StaticResource Tag}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="{Binding Suspended, Converter={StaticResource BoolVis}}"><TextBlock Text="SUSPENSO"/></Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Dim}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Cpu}" FontFamily="{StaticResource Mono}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <TextBlock Text="{Binding Memory}" FontFamily="{StaticResource Mono}" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                        <ProgressBar Value="{Binding Share, Mode=OneWay}" Maximum="1" Height="3" Margin="0,5,0,0" Foreground="{StaticResource RamUse}" Background="{StaticResource Line}" BorderThickness="0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding Actions, Converter={StaticResource BoolVis}}">
+                                        <Button Style="{StaticResource SmallGhostButton}" Content="Liberar" Command="{Binding TrimCommand}" Margin="0,0,6,0"
+                                                ToolTip="Tira da RAM o que o app não está usando agora. Ele continua aberto e funcionando."/>
+                                        <Button Command="{Binding ToggleSuspendCommand}" MinWidth="92">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SmallGhostButton}">
+                                                    <Setter Property="Content" Value="Suspender"/>
+                                                    <Setter Property="ToolTip" Value="Congela o app e tira a memória dele da RAM até você retomar."/>
+                                                    <Style.Triggers><DataTrigger Binding="{Binding Suspended}" Value="True"><Setter Property="Content" Value="Retomar"/></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

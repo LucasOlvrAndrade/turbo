@@ -22,3 +22,14 @@ public sealed class SameConverter : IMultiValueConverter
 
     public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) => [];
 }
+
+/// <summary>Uma fração (0 a 1) vira largura proporcional de coluna (estrela). Usado nas barras divididas.</summary>
+public sealed class StarConverter : IValueConverter
+{
+    public static readonly StarConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        new System.Windows.GridLength(value is double d && d > 0 ? d : 0.0001, System.Windows.GridUnitType.Star);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => System.Windows.Data.Binding.DoNothing;
+}

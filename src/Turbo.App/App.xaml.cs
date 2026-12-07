@@ -47,6 +47,13 @@ public partial class App : Application
         if (shot is not null) _ = CaptureAndExitAsync(window, shot, ArgValue(e.Args, "--wait"), ArgValue(e.Args, "--scroll") == "end");
     }
 
+    /// <summary>Fechar o Turbo retoma os apps suspensos na tela Memória.</summary>
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Turbo.Core.Memory.AppMemory.ResumeAll();
+        base.OnExit(e);
+    }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
