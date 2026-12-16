@@ -55,7 +55,7 @@
                             </StackPanel>
                         </Border>
                         <StackPanel Margin="12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding SelectionTitle}" FontSize="15" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding SelectionTitle}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding SelectionHint}" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </DockPanel>
