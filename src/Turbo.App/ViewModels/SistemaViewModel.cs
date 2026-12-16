@@ -3,7 +3,6 @@ using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Turbo.App.Controls;
-using Turbo.Core.Apps;
 using Turbo.Core.Cleanup;
 using Turbo.Core.Hardware;
 using Turbo.Core.Startup;
@@ -56,27 +55,13 @@ public sealed partial class StartupItemViewModel(StartupEntry entry, bool isAdmi
     partial void OnEnabledChanged(bool value) => owner.ToggleStartup(this, value);
 }
 
-public sealed partial class AppItemViewModel(AppxApp app, Action changed) : ObservableObject
-{
-    public AppxApp App { get; } = app;
-    public string Name => App.ShortName;
-    public string Detail => App.Caution ?? App.Name;
-    public bool Suggested => App.Suggested;
-    public bool HasCaution => App.Caution is not null;
-    public string Initial { get; } = app.ShortName.Length > 0 ? app.ShortName[..1].ToUpperInvariant() : "?";
-
-    [ObservableProperty] private bool _isSelected;
-    partial void OnIsSelectedChanged(bool value) => changed();
-}
-
-/// <summary>Tela Sistema: Limpeza, Inicialização e Apps do Windows em três abas.</summary>
+/// <summary>Tela Sistema: Limpeza e Inicialização em duas abas.</summary>
 public sealed partial class SistemaViewModel : PageViewModel
 {
     private static readonly Dictionary<string, string> Subtitles = new()
     {
         ["limpeza"] = "Libere espaço apagando arquivos temporários e lixo acumulado do sistema",
         ["inicializacao"] = "Controle o que abre junto com o Windows. Desligar é seguro e reversível.",
-        ["apps"] = "Remova aplicativos pré-instalados que você não usa. Todos podem ser reinstalados pela Microsoft Store.",
     };
 
     private readonly IUi _ui;
@@ -84,12 +69,11 @@ public sealed partial class SistemaViewModel : PageViewModel
     private bool _suppressToggle;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLimpeza), nameof(IsInicializacao), nameof(IsApps))]
+    [NotifyPropertyChangedFor(nameof(IsLimpeza), nameof(IsInicializacao))]
     private string _tab = "limpeza";
 
     public bool IsLimpeza => Tab == "limpeza";
     public bool IsInicializacao => Tab == "inicializacao";
-    public bool IsApps => Tab == "apps";
     public bool IsAdmin => _ui.IsAdmin;
 
     // ----- limpeza -----
@@ -108,14 +92,6 @@ public sealed partial class SistemaViewModel : PageViewModel
     [ObservableProperty] private bool _startupLoading = true;
     [ObservableProperty] private string _startupHeadline = "";
     [ObservableProperty] private string _startupSort = "estado";
-
-    // ----- apps -----
-    public ObservableCollection<AppItemViewModel> SuggestedApps { get; } = [];
-    public ObservableCollection<AppItemViewModel> OtherApps { get; } = [];
-    [ObservableProperty] private bool _appsLoading = true;
-    [ObservableProperty] private bool _hasSuggested;
-    [ObservableProperty] private string _appsInfo = "";
-    [ObservableProperty] private bool _canRemove;
 
     public SistemaViewModel(IUi ui)
     {
@@ -146,7 +122,6 @@ public sealed partial class SistemaViewModel : PageViewModel
     private Task LoadTab() => Tab switch
     {
         "inicializacao" => LoadStartup(),
-        "apps" => LoadApps(),
         _ => LoadClean(),
     };
 
@@ -237,54 +212,5 @@ public sealed partial class SistemaViewModel : PageViewModel
         var (ok, error) = await Task.Run(() => StartupManager.SetEnabled(item.Entry, enabled));
         if (!ok) _ui.Toast(error ?? "Falhou.", true);
         await LoadStartup();
-    }
-
-    // ================= apps do Windows =================
-    private async Task LoadApps()
-    {
-        AppsLoading = SuggestedApps.Count + OtherApps.Count == 0;
-        var apps = await Task.Run(AppxManager.List);
-        SuggestedApps.Clear();
-        OtherApps.Clear();
-        foreach (var a in apps) (a.Suggested ? SuggestedApps : OtherApps).Add(new AppItemViewModel(a, UpdateAppSelection));
-        AppsLoading = false;
-        HasSuggested = SuggestedApps.Count > 0;
-        if (IsApps) Badge = $"{apps.Count} apps · {SuggestedApps.Count} dispensáveis";
-        UpdateAppSelection();
-    }
-
-    private IEnumerable<AppItemViewModel> AllApps => SuggestedApps.Concat(OtherApps);
-
-    private void UpdateAppSelection()
-    {
-        var n = AllApps.Count(a => a.IsSelected);
-        CanRemove = n > 0;
-        AppsInfo = n > 0 ? $"{n} selecionado(s)" : "Marque os aplicativos que quer remover do seu usuário.";
-    }
-
-    [RelayCommand]
-    private void MarkSuggested()
-    {
-        foreach (var a in SuggestedApps) a.IsSelected = true;
-    }
-
-    [RelayCommand]
-    private async Task RemoveApps()
-    {
-        var chosen = AllApps.Where(a => a.IsSelected).ToList();
-        if (chosen.Count == 0 || !await _ui.Confirm("Remover aplicativos", $"Remover {chosen.Count} aplicativo(s) do seu usuário?", "Remover", danger: true)) return;
-        var failed = new List<string>();
-        using (var busy = _ui.Busy("Removendo aplicativos"))
-        {
-            for (var i = 0; i < chosen.Count; i++)
-            {
-                busy.Set($"{i + 1} de {chosen.Count} — {chosen[i].Name}");
-                var full = chosen[i].App.FullName;
-                var (ok, error) = await Task.Run(() => AppxManager.Remove(full));
-                if (!ok) failed.Add($"{chosen[i].Name}: {error}");
-            }
-        }
-        _ui.Toast($"{chosen.Count - failed.Count} removido(s).{(failed.Count > 0 ? $" Falhou: {failed[0]}" : "")}", failed.Count > 0);
-        await LoadApps();
     }
 }

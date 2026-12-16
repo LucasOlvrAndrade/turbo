@@ -64,7 +64,7 @@ public class AppxTests
         Assert.DoesNotContain(list, a => a.Name is "Microsoft.WindowsStore" or "Microsoft.VCLibs.140.00" or "Microsoft.Windows.Photos");
         Assert.Equal("Microsoft.BingWeather", list[0].Name); // dispensáveis primeiro
         Assert.True(list[0].Suggested);
-        Assert.Equal("BingWeather", list[0].ShortName);
+        Assert.Equal("BingWeather", AppxManager.Shorten(list[0].Name));
         Assert.NotNull(list.Single(a => a.Name == "Microsoft.XboxGamingOverlay").Caution);
         Assert.False(list.Single(a => a.Name == "SpotifyAB.SpotifyMusic").Suggested);
     }
@@ -72,7 +72,7 @@ public class AppxTests
     [Fact]
     public void Remove_recusa_nome_com_caracteres_de_comando()
     {
-        var (ok, _) = AppxManager.Remove("pacote'; Remove-Item C:\\ -Recurse #");
+        var (ok, _) = AppxManager.Remove(new AppxApp("pacote", "pacote'; Remove-Item C:\\ -Recurse #", false, null), allUsers: false);
         Assert.False(ok);
     }
 }

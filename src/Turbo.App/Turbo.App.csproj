@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\turbine.png" />
+    <Resource Include="Assets\debloat.png" />
   </ItemGroup>
 
   <!-- PresentMon (Intel, MIT): grava o FPS dos jogos na tela Medição. Vai junto do app, com as licenças. -->

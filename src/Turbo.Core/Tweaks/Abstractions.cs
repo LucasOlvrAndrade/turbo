@@ -17,6 +17,8 @@ public interface IRegistry
     RegRead Read(string path, string name);
     void Write(string path, string name, RegKind kind, object value);
     void Delete(string path, string name);
+    /// <summary>Apaga uma chave com tudo o que há dentro. Não faz nada se ela não existir.</summary>
+    void DeleteTree(string path);
     IReadOnlyList<string> SubKeys(string path);
 }
 
@@ -86,6 +88,13 @@ public sealed class WindowsRegistry : IRegistry
         var (hive, sub) = Split(path);
         using var key = hive.OpenSubKey(sub, writable: true);
         key?.DeleteValue(name, throwOnMissingValue: false);
+    }
+
+    public void DeleteTree(string path)
+    {
+        var (hive, sub) = Split(path);
+        if (sub.Count(c => c == '\\') < 3) throw new InvalidOperationException($"Chave ampla demais para apagar: {path}");
+        hive.DeleteSubKeyTree(sub, throwOnMissingSubKey: false);
     }
 
     public IReadOnlyList<string> SubKeys(string path)

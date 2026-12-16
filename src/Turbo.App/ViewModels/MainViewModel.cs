@@ -45,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => new PainelViewModel(this, Engine)));
         Entries.Add(new NavHeader("DESEMPENHO"));
         Entries.Add(new NavItem("otimizacoes", "Otimizações", Icons.Bolt, () => new OtimizacoesViewModel(this, Engine)));
+        Entries.Add(new NavItem("debloat", DebloatViewModel.Name, Icons.Broom, () => new DebloatViewModel(this, Engine)) { Picture = DebloatViewModel.Photo });
         Entries.Add(new NavItem("modojogo", "Modo Jogo", Icons.Rocket, () => new ModoJogoViewModel(this, Boost)));
         Entries.Add(new NavItem("memoria", "Memória", Icons.Ram, () => new MemoriaViewModel(this)));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
@@ -62,6 +63,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
 
         // O DNS também passa pelo motor, para ter backup e aparecer em Backups.
         Engine.Register(Turbo.Core.Net.DnsProviders.Tweaks);
+        Engine.Register(Turbo.Core.Debloat.DebloatCatalog.Tweaks);
 
         // Os ajustes por jogo precisam existir no motor desde o início, para aparecerem em Backups antes de a tela Jogos ser aberta.
         // Os modos automáticos (FPS e Modo Jogo) usam a mesma lista de jogos.

@@ -53,7 +53,7 @@ public sealed partial class BackupsViewModel : PageViewModel
         HasMany = Items.Count > 1;
         Badge = $"{Items.Count} alterações salvas";
         var pre = status.Count(s => s.Active && s.AppliedAt is null);
-        PreExistingNote = pre == 0 ? null : $"{pre} ajuste(s) já estavam ativos antes do Turbo (sem backup salvo). Revertê-los pela tela de Otimizações aplica o padrão do Windows.";
+        PreExistingNote = pre == 0 ? null : $"{pre} ajuste(s) já estavam ativos antes do Turbo (sem backup salvo). Revertê-los na tela de origem (Otimizações ou Debloat) aplica o padrão do Windows.";
     }
 
     internal async Task RestoreOne(BackupItemViewModel item)

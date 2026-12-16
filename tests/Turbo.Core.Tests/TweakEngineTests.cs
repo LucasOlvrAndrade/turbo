@@ -25,6 +25,13 @@ internal sealed class FakeRegistry : IRegistry
         Values.Remove(K(path, name));
     }
 
+    public void DeleteTree(string path)
+    {
+        if (DenyWrites) throw new UnauthorizedAccessException();
+        foreach (var k in Values.Keys.Where(k => k.StartsWith(path + "\\", StringComparison.OrdinalIgnoreCase) || k.StartsWith(path + "|", StringComparison.OrdinalIgnoreCase)).ToList())
+            Values.Remove(k);
+    }
+
     public IReadOnlyList<string> SubKeys(string path) =>
         Values.Keys.Where(k => k.StartsWith(path + "\\", StringComparison.OrdinalIgnoreCase))
             .Select(k => k[(path.Length + 1)..].Split('|')[0].Split('\\')[0]).Distinct().ToList();

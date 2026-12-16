@@ -39,7 +39,7 @@ public partial class App : Application
             window.ShowActivated = false;
         }
         window.Show();
-        // "sistema:apps" abre a tela Sistema na aba Apps.
+        // "debloat:ajustes" abre a tela Debloat na aba Ajustes.
         var parts = (page ?? "painel").Split(':', 2);
         vm.Navigate(parts[0]);
         if (parts.Length == 2) vm.Current?.OpenSection(parts[1]);

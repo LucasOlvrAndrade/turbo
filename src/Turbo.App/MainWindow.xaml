@@ -18,7 +18,7 @@
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
         <DataTemplate DataType="{x:Type vm:NavHeader}">
-            <TextBlock Text="{Binding Title}" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="14,12,0,5"/>
+            <TextBlock Text="{Binding Title}" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="14,8,0,4"/>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:NavItem}">
@@ -26,7 +26,22 @@
                          Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                          AutomationProperties.Name="{Binding Title}">
                 <StackPanel Orientation="Horizontal">
-                    <c:Icon Data="{Binding Icon}" Margin="0,0,12,0"/>
+                    <c:Icon Data="{Binding Icon}" Margin="0,0,12,0">
+                        <c:Icon.Style>
+                            <Style TargetType="c:Icon" BasedOn="{StaticResource {x:Type c:Icon}}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers><DataTrigger Binding="{Binding Picture}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </c:Icon.Style>
+                    </c:Icon>
+                    <Border Width="20" Height="20" CornerRadius="6" Margin="-1,0,11,0" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Border.Background><ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill"/></Border.Background>
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers><DataTrigger Binding="{Binding Picture}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
                 </StackPanel>
             </RadioButton>
@@ -86,6 +101,10 @@
 
         <DataTemplate DataType="{x:Type vm:MemoriaViewModel}">
             <views:MemoriaView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:DebloatViewModel}">
+            <views:DebloatView/>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
@@ -170,6 +189,14 @@
                         </Border>
                         <Border Style="{StaticResource IconBoxLarge}">
                             <c:Icon Data="{Binding Current.Icon}" Width="24" Height="24" Foreground="{StaticResource Accent}"/>
+                        </Border>
+                        <Border Width="52" Height="52" CornerRadius="13" RenderOptions.BitmapScalingMode="HighQuality">
+                            <Border.Background><ImageBrush ImageSource="{Binding Current.Picture}" Stretch="UniformToFill"/></Border.Background>
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers><DataTrigger Binding="{Binding Current.Picture}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Border.Style>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Current.Title}" Style="{StaticResource H1}"/>

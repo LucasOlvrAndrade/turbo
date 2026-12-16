@@ -17,6 +17,9 @@ public sealed partial class NavItem(string id, string title, Geometry icon, Func
     public string Title { get; } = title;
     public Geometry Icon { get; } = icon;
 
+    /// <summary>Foto no lugar do ícone de traço (caminho do recurso). Nulo na maioria das telas.</summary>
+    public string? Picture { get; init; }
+
     private PageViewModel? _page;
 
     /// <summary>A tela é criada na primeira visita e reaproveitada depois.</summary>
@@ -40,6 +43,9 @@ public abstract partial class PageViewModel : ObservableObject
     private string? _badge;
 
     public Geometry? Icon { get; protected init; }
+
+    /// <summary>Foto no lugar do ícone do cabeçalho (caminho do recurso). Nulo na maioria das telas.</summary>
+    public string? Picture { get; protected init; }
 
     /// <summary>O Painel desenha o próprio topo; as outras telas usam o cabeçalho padrão.</summary>
     public virtual bool ShowHeader => true;

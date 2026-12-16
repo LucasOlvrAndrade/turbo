@@ -5,20 +5,6 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
-        <DataTemplate x:Key="AppRow">
-            <Border Style="{StaticResource RowCard}" Margin="0,0,16,12">
-                <DockPanel>
-                    <Border DockPanel.Dock="Left" Style="{StaticResource Avatar}"><TextBlock Text="{Binding Initial}" FontWeight="ExtraBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
-                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Margin="0,0,10,0" Visibility="{Binding Suggested, Converter={StaticResource BoolVis}}"><TextBlock Text="DISPENSÁVEL"/></Border>
-                    <Border DockPanel.Dock="Right" Style="{StaticResource TagGrey}" Margin="0,0,10,0" Visibility="{Binding HasCaution, Converter={StaticResource BoolVis}}"><TextBlock Text="CUIDADO" Foreground="{StaticResource WarnBrush}"/></Border>
-                    <StackPanel Margin="14,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12" FontFamily="{StaticResource Mono}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
-        </DataTemplate>
         <ItemsPanelTemplate x:Key="TwoColumns"><UniformGrid Columns="2"/></ItemsPanelTemplate>
     </UserControl.Resources>
 
@@ -31,9 +17,6 @@
                 </RadioButton>
                 <RadioButton Style="{StaticResource Tab}" GroupName="systab" IsChecked="{Binding IsInicializacao, Mode=OneWay}" Command="{Binding SelectTabCommand}" CommandParameter="inicializacao" Margin="4,0">
                     <StackPanel Orientation="Horizontal"><c:Icon Data="{x:Static c:Icons.Rocket}" Margin="0,0,9,0"/><TextBlock Text="Inicialização"/></StackPanel>
-                </RadioButton>
-                <RadioButton Style="{StaticResource Tab}" GroupName="systab" IsChecked="{Binding IsApps, Mode=OneWay}" Command="{Binding SelectTabCommand}" CommandParameter="apps">
-                    <StackPanel Orientation="Horizontal"><c:Icon Data="{x:Static c:Icons.Grid}" Margin="0,0,9,0"/><TextBlock Text="Apps do Windows"/></StackPanel>
                 </RadioButton>
             </StackPanel>
         </Border>
@@ -158,24 +141,6 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </StackPanel>
-
-        <!-- ================= apps do Windows ================= -->
-        <StackPanel Margin="0,18,0,0" Visibility="{Binding IsApps, Converter={StaticResource BoolVis}}">
-            <Border Style="{StaticResource CardBorder}" Padding="16,12">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="Remover selecionados" Command="{Binding RemoveAppsCommand}" IsEnabled="{Binding CanRemove}"/>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Marcar dispensáveis" Command="{Binding MarkSuggestedCommand}" IsEnabled="{Binding HasSuggested}" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding AppsInfo}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                </DockPanel>
-            </Border>
-            <TextBlock Text="Listando aplicativos instalados…" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,40" Visibility="{Binding AppsLoading, Converter={StaticResource BoolVis}}"/>
-            <StackPanel Visibility="{Binding HasSuggested, Converter={StaticResource BoolVis}}">
-                <c:Section Title="PRÉ-INSTALADOS DISPENSÁVEIS" IconData="{x:Static c:Icons.Broom}"/>
-                <ItemsControl ItemsSource="{Binding SuggestedApps}" ItemTemplate="{StaticResource AppRow}" ItemsPanel="{StaticResource TwoColumns}" Margin="0,0,-16,0" Focusable="False"/>
-            </StackPanel>
-            <c:Section Title="OUTROS APLICATIVOS DA STORE" IconData="{x:Static c:Icons.Grid}"/>
-            <ItemsControl ItemsSource="{Binding OtherApps}" ItemTemplate="{StaticResource AppRow}" ItemsPanel="{StaticResource TwoColumns}" Margin="0,0,-16,0" Focusable="False"/>
         </StackPanel>
     </StackPanel>
 </UserControl>
