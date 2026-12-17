@@ -8,9 +8,18 @@ namespace Turbo.App;
 
 public partial class App : Application
 {
+    private MainViewModel? _main;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Vigia do Modo Console: espera o Turbo principal fechar e, se foi à força, traz a área de trabalho de volta.
+        if (int.TryParse(ArgValue(e.Args, "--console-guard"), out var parent))
+        {
+            ConsoleViewModel.Guard(parent);
+            Environment.Exit(0); // sem passar por OnExit, que retomaria apps suspensos pelo Turbo principal
+        }
 
         // Limpeza agendada: roda sem janela e encerra. Uso: Turbo.exe --clean temp,wu,crash
         if (ArgValue(e.Args, "--clean") is { } ids)
@@ -27,7 +36,7 @@ public partial class App : Application
         var page = ArgValue(e.Args, "--page");
         var shot = ArgValue(e.Args, "--shot");
 
-        var vm = new MainViewModel();
+        var vm = _main = new MainViewModel();
         var window = new MainWindow { DataContext = vm };
         if (shot is not null)
         {
@@ -51,6 +60,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         Turbo.Core.Memory.AppMemory.ResumeAll();
+        _main?.SmartMemory.Stop();
+        _main?.Console.UndoOnExit();
         base.OnExit(e);
     }
 

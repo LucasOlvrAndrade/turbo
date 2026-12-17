@@ -1,0 +1,76 @@
+<UserControl x:Class="Turbo.App.Views.ConsoleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Turbo.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource CardBorder}" Background="{StaticResource GlowCard}" Padding="22">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Entrar no Modo Console" Command="{Binding EnterCommand}" IsEnabled="{Binding Ready}" Height="42" MinWidth="200" VerticalAlignment="Center"/>
+                    <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
+                        <TextBlock Text="Só você e o jogo" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding Selection}" Foreground="{StaticResource Accent2}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Style="{StaticResource MutedText}" FontSize="13" LineHeight="19" Margin="0,12,0,0" TextWrapping="Wrap"
+                           Text="Fecha os apps marcados e a área de trabalho do Windows (barra de tarefas, Iniciar e pesquisa) e mostra seus jogos em tela cheia. Antivírus, anti-cheat, som e rede continuam. Ao sair, tudo volta. Nada fica permanente: reiniciar o PC também traz o Windows normal."/>
+                <TextBlock Foreground="{StaticResource WarnBrush}" FontSize="13" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Text="Use na frente do PC. Por acesso remoto, você pode perder a conexão."/>
+            </StackPanel>
+        </Border>
+
+        <c:Section Title="FECHAR AO ENTRAR" IconData="{x:Static c:Icons.Close}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="0" IsEnabled="{Binding Ready}">
+            <StackPanel>
+                <DockPanel Margin="18,14,18,12">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Atualizar" Command="{Binding LoadCommand}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <TextBlock Text="Os que não têm janela vêm desmarcados: podem ser do teclado, do mouse ou do som." Style="{StaticResource MutedText}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </DockPanel>
+                <TextBlock Text="Nenhum app aberto para fechar." Style="{StaticResource MutedText}" FontSize="13" Margin="18,4,18,16" Visibility="{Binding NoApps, Converter={StaticResource BoolVis}}"/>
+                <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,10">
+                                <DockPanel>
+                                    <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="22" Height="22" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name}" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Memory}" FontFamily="{StaticResource Mono}" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" Margin="16,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Dim}" FontSize="12" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,12">
+                    <TextBlock Text="{Binding Kept}" Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <c:Section Title="OPÇÕES" IconData="{x:Static c:Icons.Filter}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="18" IsEnabled="{Binding Ready}">
+            <StackPanel>
+                <DockPanel>
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PauseServices}" VerticalAlignment="Center" AutomationProperties.Name="Pausar serviços dispensáveis"/>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Pausar serviços dispensáveis" FontWeight="SemiBold"/>
+                        <TextBlock Text="Windows Update, indexação, impressão, telemetria e mapas. Voltam ao sair." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,14,0,0">
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Reopen}" VerticalAlignment="Center" AutomationProperties.Name="Reabrir os apps ao sair"/>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Reabrir os apps ao sair" FontWeight="SemiBold"/>
+                        <TextBlock Text="Apps da Microsoft Store você abre pelo menu Iniciar." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

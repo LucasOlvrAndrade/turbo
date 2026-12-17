@@ -338,7 +338,8 @@ public static partial class StandbyMemory
         public nuint ModifiedPageFile;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
+    // Pack = 4: no Windows o LUID vem logo depois da contagem, sem os 4 bytes de alinhamento que o .NET colocaria antes de um long.
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct TokenPrivilege { public int Count; public long Luid; public int Attributes; }
 
     [DllImport("ntdll.dll")] private static extern int NtSetSystemInformation(int infoClass, ref int info, int length);
@@ -348,12 +349,12 @@ public static partial class StandbyMemory
     [DllImport("advapi32.dll", SetLastError = true)] private static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAll, ref TokenPrivilege state, int length, IntPtr previous, IntPtr returned);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
 
-    private static bool EnablePrivilege()
+    internal static bool EnablePrivilege(string name = "SeProfileSingleProcessPrivilege")
     {
         if (!OpenProcessToken(Process.GetCurrentProcess().Handle, 0x20 | 0x8, out var token)) return false;
         try
         {
-            if (!LookupPrivilegeValue(null, "SeProfileSingleProcessPrivilege", out var luid)) return false;
+            if (!LookupPrivilegeValue(null, name, out var luid)) return false;
             var tp = new TokenPrivilege { Count = 1, Luid = luid, Attributes = 2 };
             return AdjustTokenPrivileges(token, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero) && Marshal.GetLastWin32Error() == 0;
         }

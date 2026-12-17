@@ -196,6 +196,13 @@ public static partial class AppMemory
     /// </summary>
     public static int Trim(AppUsage app) => app.Protected ? 0 : app.Processes.Count(p => With(p.Pid, QueryLimited | SetQuota, EmptyWorkingSet));
 
+    /// <summary>Devolve a RAM que o próprio Turbo não está usando.</summary>
+    public static void TrimSelf()
+    {
+        using var me = Process.GetCurrentProcess();
+        EmptyWorkingSet(me.Handle);
+    }
+
     /// <summary>Congela o app (nenhum processador) e tira a memória dele da RAM. Devolve quantos processos foram suspensos.</summary>
     public static int Suspend(AppUsage app)
     {

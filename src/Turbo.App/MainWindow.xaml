@@ -107,6 +107,14 @@
             <views:DebloatView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:RamWindowsViewModel}">
+            <views:RamWindowsView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:ConsoleViewModel}">
+            <views:ConsoleView/>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
             <Border Style="{StaticResource CardBorder}" Padding="44" VerticalAlignment="Top">
                 <StackPanel HorizontalAlignment="Center">

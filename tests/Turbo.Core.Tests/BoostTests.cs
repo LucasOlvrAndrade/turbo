@@ -212,3 +212,16 @@ public class BoostTests : IDisposable
         Assert.Equal(GameBoost.Services.Count, GameBoost.Services.Select(s => s.Name).Distinct().Count());
     }
 }
+
+public class PrivilegeTests
+{
+    [Fact]
+    public void Permissao_que_a_conta_tem_e_ativada_de_verdade()
+    {
+        // Toda conta tem esta permissão, então não depende de administrador. Usa o mesmo caminho da limpeza do cache.
+        Assert.True(StandbyMemory.EnablePrivilege("SeIncreaseWorkingSetPrivilege"));
+    }
+
+    [Fact]
+    public void Permissao_inexistente_e_recusada() => Assert.False(StandbyMemory.EnablePrivilege("SeTurboNaoExiste"));
+}

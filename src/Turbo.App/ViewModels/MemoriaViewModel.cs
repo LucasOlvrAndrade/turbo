@@ -25,6 +25,9 @@ public sealed partial class AppRowViewModel(MemoriaViewModel owner, string key) 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Actions))] private bool _protected;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Actions))] private bool _suspended;
 
+    /// <summary>Exceção: a liberação automática não mexe neste app.</summary>
+    [ObservableProperty] private bool _excepted;
+
     public bool Actions => !Protected;
 
     public void Update(AppUsage app, long max)
@@ -41,6 +44,7 @@ public sealed partial class AppRowViewModel(MemoriaViewModel owner, string key) 
         Detail = app.Protected ? $"{count} · não podem ser suspensos" : $"{app.Processes[0].Name}.exe · {count}";
     }
 
+    [RelayCommand] private void ToggleException() => owner.Auto.SetException(Key, Name, !Excepted);
     [RelayCommand] private Task Trim() => owner.Trim(this);
     [RelayCommand] private Task ToggleSuspend() => owner.ToggleSuspend(this);
 }
@@ -73,10 +77,15 @@ public sealed partial class MemoriaViewModel : PageViewModel
     [ObservableProperty] private string _search = "";
 
     public bool IsAdmin => _ui.IsAdmin;
+    public AutoMemoryService Auto { get; }
+    public SmartMemoryService Smart { get; }
 
-    public MemoriaViewModel(IUi ui)
+    public MemoriaViewModel(IUi ui, AutoMemoryService auto, SmartMemoryService smart)
     {
+        Smart = smart;
         _ui = ui;
+        Auto = auto;
+        auto.ExceptionsChanged += () => { foreach (var r in Rows) r.Excepted = auto.IsException(r.Key); };
         Title = "Memória";
         Subtitle = "Quanto cada aplicação usa de RAM e processador, e o que fazer com elas";
         Icon = Icons.Ram;
@@ -166,6 +175,7 @@ public sealed partial class MemoriaViewModel : PageViewModel
                 Rows.Insert(Math.Min(i, Rows.Count), row);
             }
             row.Update(app, max);
+            row.Excepted = Auto.IsException(app.Key);
             var at = Rows.IndexOf(row);
             if (at != i) Rows.Move(at, i);
         }

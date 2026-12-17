@@ -34,12 +34,24 @@ public sealed partial class MainViewModel : ObservableObject, IUi
     /// <summary>Modo Jogo (manual e automático), ativo enquanto o Turbo estiver aberto.</summary>
     public BoostService Boost { get; }
 
+    /// <summary>Liberação automática de memória, ativa enquanto o Turbo estiver aberto.</summary>
+    public AutoMemoryService AutoMemory { get; }
+
+    /// <summary>RAM Inteligente, ativa enquanto o Turbo estiver aberto.</summary>
+    public SmartMemoryService SmartMemory { get; }
+
+    /// <summary>Modo Console. Criado já na abertura, para desfazer o que um fechamento à força tenha deixado.</summary>
+    public ConsoleViewModel Console { get; }
+
     public MainViewModel()
     {
         Fps = new FpsService(this, Engine, Games);
         // apps suspensos na tela Memória só ficam assim com o Turbo aberto: se ele foi fechado à força, retoma
         _ = Task.Run(Turbo.Core.Memory.AppMemory.ResumeAll);
         Boost = new BoostService(this, Games);
+        AutoMemory = new AutoMemoryService(this, Games);
+        SmartMemory = new SmartMemoryService(this, Games, AutoMemory);
+        Console = new ConsoleViewModel(this, Games, Boost);
         Games.Needed = () => Fps.Auto || Boost.NeedsWatch;
         Entries.Add(new NavHeader("GERAL"));
         Entries.Add(new NavItem("painel", "Painel", Icons.Home, () => new PainelViewModel(this, Engine)));
@@ -47,7 +59,9 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         Entries.Add(new NavItem("otimizacoes", "Otimizações", Icons.Bolt, () => new OtimizacoesViewModel(this, Engine)));
         Entries.Add(new NavItem("debloat", DebloatViewModel.Name, Icons.Broom, () => new DebloatViewModel(this, Engine)) { Picture = DebloatViewModel.Photo });
         Entries.Add(new NavItem("modojogo", "Modo Jogo", Icons.Rocket, () => new ModoJogoViewModel(this, Boost)));
-        Entries.Add(new NavItem("memoria", "Memória", Icons.Ram, () => new MemoriaViewModel(this)));
+        Entries.Add(new NavItem("console", "Modo Console", Icons.Play, () => Console));
+        Entries.Add(new NavItem("memoria", "Memória", Icons.Ram, () => new MemoriaViewModel(this, AutoMemory, SmartMemory)));
+        Entries.Add(new NavItem("ramwindows", "RAM do Windows", Icons.Pulse, () => new RamWindowsViewModel(this, Engine)));
         Entries.Add(new NavItem("jogos", "Jogos", Icons.Gamepad, () => new JogosViewModel(this, Engine)));
         Entries.Add(new NavItem("rede", "Rede", Icons.Globe, () => new RedeViewModel(this, Engine)));
         Entries.Add(new NavItem("conexao", "Conexão", Icons.Wifi, () => new ConexaoViewModel(this, Engine, Boost)));
@@ -64,6 +78,7 @@ public sealed partial class MainViewModel : ObservableObject, IUi
         // O DNS também passa pelo motor, para ter backup e aparecer em Backups.
         Engine.Register(Turbo.Core.Net.DnsProviders.Tweaks);
         Engine.Register(Turbo.Core.Debloat.DebloatCatalog.Tweaks);
+        Engine.Register(Turbo.Core.Memory.BackgroundServices.Restore(Engine.AppliedIds, new WindowsRegistry()));
 
         // Os ajustes por jogo precisam existir no motor desde o início, para aparecerem em Backups antes de a tela Jogos ser aberta.
         // Os modos automáticos (FPS e Modo Jogo) usam a mesma lista de jogos.

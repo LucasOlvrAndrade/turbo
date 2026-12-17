@@ -103,4 +103,49 @@ public class MemoryTests : IDisposable
         Assert.Equal(0, AppMemory.ResumeAll()); // hora de criação não bate: não é o mesmo processo
         Assert.Empty(SuspendedStore.Load());
     }
+
+    private static IReadOnlyList<string> TargetKeys(AutoMemorySettings settings, int foreground = 0, params string[] games)
+    {
+        var procs = new[] { P(10, "chrome"), P(11, "chrome"), P(12, "Discord"), P(13, "svchost"), P(14, "vgc"), P(15, "cs2"), P(16, "Spotify") };
+        var apps = AppMemory.Group(procs, 1, _ => 0, _ => null, new HashSet<string> { "spotify" });
+        return [.. AutoMemory.Targets(apps, settings, foreground, games).Select(a => a.Key).Order()];
+    }
+
+    [Fact]
+    public void Liberacao_automatica_pega_tudo_menos_excecoes_protegidos_e_suspensos()
+    {
+        Assert.Equal(["chrome", "cs2", "discord"], TargetKeys(new AutoMemorySettings()));
+        Assert.Equal(["chrome", "cs2"], TargetKeys(new AutoMemorySettings { Exceptions = { ["discord"] = "Discord" } }));
+    }
+
+    [Fact]
+    public void Liberacao_automatica_pula_jogo_aberto_e_app_em_uso_so_se_pedido()
+    {
+        Assert.Equal(["discord"], TargetKeys(new AutoMemorySettings(), foreground: 11, "CS2.exe"));
+        Assert.Equal(["chrome", "cs2", "discord"], TargetKeys(new AutoMemorySettings { SkipActive = false }, foreground: 11, "CS2.exe"));
+    }
+
+    [Fact]
+    public void Escolhas_da_liberacao_automatica_sobrevivem_a_reabrir_e_comecam_desligadas()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"turbo-auto-{Guid.NewGuid():N}.json");
+        try
+        {
+            var s = AutoMemorySettings.Load(file);
+            Assert.False(s.Enabled);
+            (s.Enabled, s.Minutes) = (true, 45);
+            s.Exceptions["discord"] = "Discord";
+            s.Save();
+
+            var again = AutoMemorySettings.Load(file);
+            Assert.True(again.Enabled);
+            Assert.Equal(45, again.Minutes);
+            Assert.Equal("Discord", again.Exceptions["discord"]);
+
+            File.WriteAllText(file, """{"Minutes":0,"Exceptions":null}""");
+            Assert.Equal(1, AutoMemorySettings.Load(file).Minutes);
+            Assert.Empty(AutoMemorySettings.Load(file).Exceptions);
+        }
+        finally { File.Delete(file); }
+    }
 }

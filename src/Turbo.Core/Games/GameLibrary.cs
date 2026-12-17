@@ -8,7 +8,17 @@ using Turbo.Core.Tweaks;
 namespace Turbo.Core.Games;
 
 /// <param name="Exe">Executável principal; nulo quando não foi possível identificar (os ajustes por jogo ficam indisponíveis).</param>
-public sealed record Game(string Key, string Name, string Source, string InstallDir, string? Exe, bool Competitive);
+public sealed record Game(string Key, string Name, string Source, string InstallDir, string? Exe, bool Competitive)
+{
+    /// <summary>Como abrir pelo launcher; nulo quando só dá para abrir o executável.</summary>
+    public GameLaunch? Launch { get; init; }
+}
+
+/// <param name="File">Programa a abrir, ou um endereço do launcher (steam://...).</param>
+public sealed record GameLaunch(string File, string Args = "")
+{
+    public bool IsUri => File.Contains("://", StringComparison.Ordinal);
+}
 
 /// <summary>
 /// Detecta os jogos instalados (Steam, Epic e Riot) e monta os ajustes por jogo.
@@ -102,7 +112,7 @@ public static partial class GameLibrary
         {
             if (ParseManifest(ReadText(file) ?? "") is not { } m || NotAGame().IsMatch(m.Name)) continue;
             var dir = Path.Combine(lib, "steamapps", "common", m.InstallDir);
-            if (Directory.Exists(dir)) yield return Make(m.Name, "Steam", dir);
+            if (Directory.Exists(dir)) yield return Make(m.Name, "Steam", dir) with { Launch = SteamLaunch(m.AppId) };
         }
     }
 
@@ -126,11 +136,12 @@ public static partial class GameLibrary
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic", "EpicGamesLauncher", "Data", "Manifests");
         foreach (var file in Files(dir, "*.item"))
         {
-            if (ParseEpicManifest(ReadText(file) ?? "") is not { } m || !Directory.Exists(m.Dir)) continue;
+            var text = ReadText(file) ?? "";
+            if (ParseEpicManifest(text) is not { } m || !Directory.Exists(m.Dir)) continue;
             // O manifesto costuma apontar para um launcher; a tabela de jogos conhecidos tem prioridade.
             var known = KnownExes.Any(k => m.Name.Contains(k.Name, StringComparison.OrdinalIgnoreCase)) ? FindExe(m.Dir, m.Name) : null;
             var declared = m.Exe is not null && File.Exists(Path.Combine(m.Dir, m.Exe)) ? Path.Combine(m.Dir, m.Exe) : null;
-            yield return Make(m.Name, "Epic Games", m.Dir, known ?? declared);
+            yield return Make(m.Name, "Epic Games", m.Dir, known ?? declared) with { Launch = EpicLaunch(text) };
         }
     }
 
@@ -147,8 +158,36 @@ public static partial class GameLibrary
             var name = id.StartsWith("valorant", StringComparison.OrdinalIgnoreCase) ? "VALORANT"
                 : id.StartsWith("league_of_legends", StringComparison.OrdinalIgnoreCase) ? "League of Legends"
                 : id.StartsWith("bacon", StringComparison.OrdinalIgnoreCase) ? "Legends of Runeterra" : null;
-            if (name is not null && Directory.Exists(dir)) yield return Make(name, "Riot Games", dir);
+            if (name is not null && Directory.Exists(dir)) yield return Make(name, "Riot Games", dir) with { Launch = RiotLaunch(id) };
         }
+    }
+
+    public static GameLaunch? SteamLaunch(string appId) =>
+        appId.Length > 0 && appId.All(char.IsAsciiDigit) ? new($"steam://rungameid/{appId}") : null;
+
+    public static GameLaunch? EpicLaunch(string manifest)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(manifest);
+            return doc.RootElement.TryGetProperty("AppName", out var v) && v.GetString() is { Length: > 0 } app
+                ? new($"com.epicgames.launcher://apps/{Uri.EscapeDataString(app)}?action=launch&silent=true") : null;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; }
+    }
+
+    /// <param name="id">Pasta do produto: "valorant.live", por exemplo.</param>
+    private static GameLaunch? RiotLaunch(string id)
+    {
+        var parts = id.Split('.');
+        if (parts.Length != 2 || !parts.All(p => Regex.IsMatch(p, "^[a-z0-9_]+$"))) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(ReadText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games", "RiotClientInstalls.json")) ?? "");
+            return doc.RootElement.TryGetProperty("rc_default", out var v) && v.GetString()?.Replace('/', '\\') is { } exe && File.Exists(exe)
+                ? new(exe, $"--launch-product={parts[0]} --launch-patchline={parts[1]}") : null;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; }
     }
 
     public static IReadOnlyList<Game> Detect() =>

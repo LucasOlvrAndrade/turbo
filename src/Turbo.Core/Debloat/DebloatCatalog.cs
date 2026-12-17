@@ -152,6 +152,9 @@ public static class DebloatCatalog
             Win11(Reg(D(@"HKCU\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "System.IsPinnedToNameSpaceTree", 0)), 22621)),
 
         // ---------- Edge ----------
+        new("debloat-edge-segundo-plano", "edge", "Edge só na RAM quando aberto",
+            "Desliga o pré-carregamento do Edge no início do Windows e impede que ele continue rodando depois de fechado. O Edge passa a mostrar \"gerenciado pela sua organização\".",
+            Reg(D(Edge, "StartupBoostEnabled", 0), D(Edge, "BackgroundModeEnabled", 0))),
         new("debloat-edge", "edge", "Edge sem compras, recompensas e notícias",
             "Desliga cupons, Microsoft Rewards, recomendações e o feed da nova guia. O Edge passa a mostrar \"gerenciado pela sua organização\": é o efeito normal dessas políticas.",
             Reg(D(Edge, "EdgeShoppingAssistantEnabled", 0), D(Edge, "ShowMicrosoftRewards", 0), D(Edge, "ShowRecommendationsEnabled", 0), D(Edge, "NewTabPageContentEnabled", 0),

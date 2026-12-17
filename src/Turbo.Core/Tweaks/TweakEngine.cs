@@ -52,6 +52,8 @@ public sealed class TweakStore(string? file = null)
         }
     }
 
+    public IReadOnlyList<string> Ids => [.. Applied.Keys];
+
     public Entry? Get(string id) => Applied.GetValueOrDefault(id);
 
     public void Set(string id, JsonNode? backup)
@@ -85,6 +87,9 @@ public sealed class TweakEngine(TweakContext context, TweakStore store, IReadOnl
         lock (_extra)
             foreach (var t in extra) _extra[t.Id] = t;
     }
+
+    /// <summary>Ids de tudo o que está aplicado com backup, mesmo do que ainda não foi registrado.</summary>
+    public IReadOnlyList<string> AppliedIds => store.Ids;
 
     private Tweak? Find(string id)
     {

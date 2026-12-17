@@ -40,7 +40,7 @@
                 </Border>
 
                 <Grid Margin="0,14,0,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                         <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{StaticResource RamUse}" Margin="0,0,6,0"/><TextBlock Text="EM USO" Style="{StaticResource Kicker}"/></StackPanel>
                         <TextBlock Text="{Binding InUse}" FontFamily="{StaticResource Mono}" FontSize="14" FontWeight="Bold" Margin="0,3,0,0"/>
@@ -64,6 +64,129 @@
                 </Grid>
                 <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,14,0,0" TextWrapping="Wrap"
                            Text="O cache são arquivos que o Windows guardou na RAM para abrir mais rápido; ele é devolvido sozinho quando um app precisa. RAM livre não acelera nada: o que trava o jogo é faltar memória. Use as ações abaixo nos apps que pesam e você não está usando durante a partida."/>
+            </StackPanel>
+        </Border>
+
+        <!-- RAM Inteligente -->
+        <c:Section Title="RAM INTELIGENTE" IconData="{x:Static c:Icons.Bolt}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="18" DataContext="{Binding Smart}">
+            <StackPanel>
+                <DockPanel>
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" IsEnabled="{Binding CanUse}" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="RAM Inteligente"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Só o que você está usando fica com memória cheia" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Status}" Foreground="{StaticResource Accent2}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Text="Um app parado cochila: continua aberto e funcionando, mas devolve a RAM que não está usando e cede memória antes dos outros. Ao voltar para ele, acorda sozinho; o primeiro instante pode ser mais lento. Nunca cochilam: jogos, apps tocando som ou em chamada, trabalhando no processador, acesso remoto e as exceções da lista abaixo."/>
+                <DockPanel Margin="0,14,0,0">
+                    <TextBlock Text="COCHILAR APÓS (MIN)" Style="{StaticResource Kicker}" Width="170" VerticalAlignment="Center"/>
+                    <ItemsControl ItemsSource="{Binding Presets}" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton Style="{StaticResource Chip}" Margin="0,0,6,0" GroupName="smartmem" Content="{Binding}"
+                                             Command="{Binding DataContext.SetIdleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                    <RadioButton.IsChecked>
+                                        <MultiBinding Converter="{x:Static c:SameConverter.Instance}" Mode="OneWay">
+                                            <Binding/>
+                                            <Binding Path="DataContext.IdleMinutes" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                                        </MultiBinding>
+                                    </RadioButton.IsChecked>
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+                <StackPanel Margin="0,14,0,0" Visibility="{Binding HasNaps, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="COCHILANDO AGORA" Style="{StaticResource Kicker}"/>
+                    <ItemsControl ItemsSource="{Binding Naps}" Focusable="False" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Freed, StringFormat=−{0}}" FontFamily="{StaticResource Mono}" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource Ok}" Width="90" TextAlignment="Right"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Change}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Muted}"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- liberação automática -->
+        <c:Section Title="LIBERAÇÃO AUTOMÁTICA" IconData="{x:Static c:Icons.Clock}"/>
+        <Border Style="{StaticResource CardBorder}" Padding="18" DataContext="{Binding Auto}">
+            <StackPanel>
+                <DockPanel>
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" IsEnabled="{Binding CanUse}" VerticalAlignment="Center" AutomationProperties.Name="Liberação automática de memória"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallGhostButton}" Content="Liberar agora" Command="{Binding RunNowCommand}" VerticalAlignment="Center" Margin="12,0,16,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Liberar a RAM dos apps de tempos em tempos" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Status}" Foreground="{StaticResource Accent2}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Text="Os apps continuam abertos; só sai da RAM o que eles não estão usando. Funciona com o Turbo aberto ou minimizado. Intervalos muito curtos podem deixar os apps mais lentos, porque eles precisam buscar tudo de novo."/>
+
+                <DockPanel Margin="0,14,0,0">
+                    <TextBlock Text="A CADA" Style="{StaticResource Kicker}" Width="90" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal">
+                        <ItemsControl ItemsSource="{Binding Presets}" Focusable="False" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <RadioButton Style="{StaticResource Chip}" Margin="0,0,6,0" GroupName="automem" Content="{Binding}"
+                                                 Command="{Binding DataContext.SetMinutesCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                        <RadioButton.IsChecked>
+                                            <MultiBinding Converter="{x:Static c:SameConverter.Instance}" Mode="OneWay">
+                                                <Binding/>
+                                                <Binding Path="DataContext.Minutes" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                                            </MultiBinding>
+                                        </RadioButton.IsChecked>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="ou" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="6,0,10,0"/>
+                        <TextBox Style="{StaticResource BoxTextBox}" Text="{Binding MinutesText, UpdateSourceTrigger=PropertyChanged}" Width="64" MaxLength="4" VerticalAlignment="Center" AutomationProperties.Name="Intervalo em minutos"/>
+                        <TextBlock Text="minutos" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <DockPanel Margin="0,14,0,0">
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding SkipActive}" VerticalAlignment="Center" AutomationProperties.Name="Pular jogos abertos e o app em uso"/>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Pular jogos abertos e o app que você está usando" FontWeight="SemiBold"/>
+                        <TextBlock Text="Evita travadas no meio da partida. Recomendado." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,12,0,0">
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PurgeCache}" VerticalAlignment="Center" AutomationProperties.Name="Limpar também o cache do Windows"/>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="Limpar também o cache do Windows" FontWeight="SemiBold"/>
+                        <TextBlock Text="Deixa mais RAM livre, mas os programas abrem mais devagar logo depois." Foreground="{StaticResource Muted}" FontSize="12.5" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,14"/>
+                <TextBlock Text="EXCEÇÕES" Style="{StaticResource Kicker}"/>
+                <TextBlock Text="Nunca são afetadas. Para adicionar, use o botão Exceção ao lado do app, na lista abaixo." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                <ItemsControl ItemsSource="{Binding Exceptions}" Focusable="False" Margin="0,10,0,0" Visibility="{Binding HasExceptions, Converter={StaticResource BoolVis}}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource SmallGhostButton}" Command="{Binding RemoveCommand}" ToolTip="Tirar das exceções" Margin="0,0,8,8">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Name}"/>
+                                    <c:Icon Data="{x:Static c:Icons.Close}" Width="10" Height="10" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Border>
 
@@ -95,7 +218,7 @@
                 <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,8">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition/><ColumnDefinition Width="70"/><ColumnDefinition Width="150"/><ColumnDefinition Width="210"/>
+                            <ColumnDefinition/><ColumnDefinition Width="70"/><ColumnDefinition Width="150"/><ColumnDefinition Width="300"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="APLICAÇÃO" Style="{StaticResource Kicker}" FontSize="10"/>
                         <TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource Kicker}" FontSize="10" HorizontalAlignment="Right"/>
@@ -116,7 +239,7 @@
                                 </Border.Style>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition/><ColumnDefinition Width="70"/><ColumnDefinition Width="150"/><ColumnDefinition Width="210"/>
+                                        <ColumnDefinition/><ColumnDefinition Width="70"/><ColumnDefinition Width="150"/><ColumnDefinition Width="300"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                         <StackPanel Orientation="Horizontal">
@@ -131,6 +254,21 @@
                                         <ProgressBar Value="{Binding Share, Mode=OneWay}" Maximum="1" Height="3" Margin="0,5,0,0" Foreground="{StaticResource RamUse}" Background="{StaticResource Line}" BorderThickness="0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding Actions, Converter={StaticResource BoolVis}}">
+                                        <Button Command="{Binding ToggleExceptionCommand}" Margin="0,0,6,0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SmallGhostButton}">
+                                                    <Setter Property="Content" Value="Exceção"/>
+                                                    <Setter Property="ToolTip" Value="A liberação automática deixa de mexer neste app."/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Excepted}" Value="True">
+                                                            <Setter Property="Content" Value="✓ Exceção"/>
+                                                            <Setter Property="Foreground" Value="{StaticResource Accent2}"/>
+                                                            <Setter Property="ToolTip" Value="A liberação automática não mexe neste app. Clique para tirar das exceções."/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <Button Style="{StaticResource SmallGhostButton}" Content="Liberar" Command="{Binding TrimCommand}" Margin="0,0,6,0"
                                                 ToolTip="Tira da RAM o que o app não está usando agora. Ele continua aberto e funcionando."/>
                                         <Button Command="{Binding ToggleSuspendCommand}" MinWidth="92">

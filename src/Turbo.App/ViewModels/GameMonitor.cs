@@ -30,10 +30,16 @@ public sealed class GameMonitor
 
     public int Count => _games.Count;
 
-    public void SetGames(IEnumerable<Game> games) =>
+    /// <summary>Jogos detectados, com ou sem executável conhecido.</summary>
+    public IReadOnlyList<Game> Games { get; private set; } = [];
+
+    public void SetGames(IReadOnlyList<Game> games)
+    {
+        Games = games;
         _games = games.Where(g => g.Exe is not null)
             .GroupBy(g => Path.GetFileName(g.Exe!), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Name, StringComparer.OrdinalIgnoreCase);
+    }
 
     public string Name(string? exe) => exe is not null && _games.TryGetValue(exe, out var n) ? n : exe ?? "";
 
